@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import { findNearestMarket } from "../src/markets";
 import { fetchLocalNews, parseRssItems } from "../src/services/news";
 import {
+  buildHttpsUpgradeCandidate,
   extractStreamUrlFromPlaylist,
   fetchIcyNowPlaying,
   fetchLocalRadioStations,
+  normalizeAudioContentType,
   parseIcyStreamTitle,
+  relayRadioStream,
   searchRadioStations,
   validateExternalStreamUrl,
 } from "../src/services/radio";
@@ -438,5 +441,35 @@ describe("Remlap Labs Worker", () => {
     await waitOnExecutionContext(ctx2);
     expect(searchRes.stations).toHaveLength(2);
     expect(searchRes.mode).toBe("search");
+  });
+
+  it("auto-upgrades standard-port HTTP streams to HTTPS and normalizes audio/aacp MIME type", async () => {
+    expect(
+      buildHttpsUpgradeCandidate(new URL("http://stream.abacast.net/direct/audacy-wscrfmaac-imc"))?.toString()
+    ).toBe("https://stream.abacast.net/direct/audacy-wscrfmaac-imc");
+    expect(
+      buildHttpsUpgradeCandidate(new URL("http://icecast.example.org:8000/stream"))
+    ).toBeNull();
+    expect(normalizeAudioContentType("audio/aacp")).toBe("audio/aac");
+    expect(normalizeAudioContentType("audio/mp3; charset=utf-8")).toBe("audio/mpeg");
+
+    const requestedUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      requestedUrls.push(url);
+      return new Response(new Uint8Array([0xff, 0xf1, 0x50, 0x80]), {
+        status: 200,
+        headers: { "content-type": "audio/aacp" },
+      });
+    };
+
+    const relayed = await relayRadioStream(
+      new URL("http://stream.abacast.net/direct/audacy-wscrfmaac-imc"),
+      mockFetch
+    );
+    expect(relayed.status).toBe(200);
+    expect(requestedUrls[0]).toBe("https://stream.abacast.net/direct/audacy-wscrfmaac-imc");
+    expect(relayed.headers.get("Content-Type")).toBe("audio/aac");
+    await relayed.body?.cancel();
   });
 });

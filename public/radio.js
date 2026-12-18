@@ -338,6 +338,10 @@
         if (!this.playStartedAt) this.playStartedAt = Date.now();
         this.setState("playing");
         this.hideError();
+        if (this.connectTimer) {
+          clearTimeout(this.connectTimer);
+          this.connectTimer = null;
+        }
         this.startWatchdog();
         this.startUptime();
         this.startVuAnimation();
@@ -458,6 +462,10 @@
         clearTimeout(this.retryTimer);
         this.retryTimer = null;
       }
+      if (this.connectTimer) {
+        clearTimeout(this.connectTimer);
+        this.connectTimer = null;
+      }
       if (this.hls) {
         try {
           this.hls.destroy();
@@ -491,10 +499,33 @@
       resetVuBars();
     }
 
+    getDirectPlayableUrl(rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        if (u.protocol === "https:") return u.toString();
+        if (u.protocol === "http:") {
+          // On HTTPS pages, try upgrading standard-port http:// streams directly to https:// first
+          // (fixes Abacast/Amperwave/Audacy stations like WSCR with zero proxy overhead)
+          if (window.location.protocol === "https:") {
+            if (!u.port || u.port === "80") {
+              u.protocol = "https:";
+              u.port = "";
+              return u.toString();
+            }
+            return null;
+          }
+          return u.toString();
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    }
+
     buildStreamUrl(cacheBust) {
       const st = this.station;
-      const pageIsHttps = window.location.protocol === "https:";
-      const needsRelay = this.useRelay || (pageIsHttps && !st.streamUrl.startsWith("https://"));
+      const directCandidate = this.getDirectPlayableUrl(st.streamUrl);
+      const needsRelay = this.useRelay || !directCandidate;
 
       if (needsRelay) {
         state.transportMode = "relay";
@@ -505,14 +536,14 @@
       }
 
       state.transportMode = st.hls ? "hls" : "direct";
-      if (!cacheBust) return st.streamUrl;
+      if (!cacheBust) return directCandidate;
 
       try {
-        const u = new URL(st.streamUrl);
+        const u = new URL(directCandidate);
         u.searchParams.set("_rl", String(Date.now()));
         return u.toString();
       } catch {
-        return st.streamUrl;
+        return directCandidate;
       }
     }
 
@@ -528,8 +559,7 @@
       state.healCount = 0;
       this.retryAttempt = 0;
       this.playStartedAt = 0;
-      this.useRelay =
-        window.location.protocol === "https:" && !this.station.streamUrl.startsWith("https://");
+      this.useRelay = !this.getDirectPlayableUrl(this.station.streamUrl);
 
       recordRecentStation(this.station);
       updateDeckMetaUI();
@@ -555,6 +585,20 @@
 
       const streamSrc = this.buildStreamUrl(cacheBust);
       updateDeckStatusUI();
+
+      // Guard against silent port-443 blackholes on legacy HTTP stations by falling back promptly
+      this.connectTimer = setTimeout(() => {
+        this.connectTimer = null;
+        if (mySession !== this.sessionId || !this.wantPlaying || state.playbackState === "playing") {
+          return;
+        }
+        if (!this.useRelay && !this.station.hls) {
+          this.useRelay = true;
+          this.connectStream(true);
+          return;
+        }
+        this.scheduleAutoHeal("Connection timed out");
+      }, this.useRelay ? 9000 : 5500);
 
       // HLS (.m3u8) live-edge playback via hls.js when supported
       if (this.station.hls && window.Hls && window.Hls.isSupported() && !this.useRelay) {
@@ -605,6 +649,12 @@
         return;
       }
       if (err && err.name === "AbortError") return;
+      // If direct playback (or HTTPS auto-upgrade) failed, fall back cleanly to Worker relay
+      if (!this.useRelay && !this.station.hls) {
+        this.useRelay = true;
+        this.connectStream(true);
+        return;
+      }
       this.scheduleAutoHeal("Could not start audio playback");
     }
 

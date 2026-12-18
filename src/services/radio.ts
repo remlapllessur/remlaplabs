@@ -594,6 +594,66 @@ async function readExactBytes(
   return merged;
 }
 
+export function normalizeAudioContentType(contentType: string | null): string {
+  const raw = (contentType ?? "audio/mpeg").split(";")[0].trim().toLowerCase();
+  if (!raw || raw === "application/octet-stream") return "audio/mpeg";
+  if (raw === "audio/aacp" || raw === "application/aacp" || raw === "audio/x-aac") {
+    return "audio/aac";
+  }
+  if (raw === "audio/x-mpeg" || raw === "audio/mp3" || raw === "audio/x-mp3") {
+    return "audio/mpeg";
+  }
+  return raw;
+}
+
+export function buildHttpsUpgradeCandidate(url: URL): URL | null {
+  if (url.protocol !== "http:") return null;
+  // Only auto-upgrade standard HTTP port URLs; custom Icecast ports like :8000 rarely speak TLS on the same port
+  if (url.port && url.port !== "80") return null;
+  const upgraded = new URL(url.toString());
+  upgraded.protocol = "https:";
+  upgraded.port = "";
+  return upgraded;
+}
+
+async function fetchStreamCandidate(
+  targetUrl: URL,
+  headers: Record<string, string>,
+  timeoutMs: number | null,
+  fetchFn: typeof fetch
+): Promise<Response> {
+  const upgraded = buildHttpsUpgradeCandidate(targetUrl);
+  if (upgraded) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs ?? 4500);
+    try {
+      const httpsRes = await fetchFn(upgraded.toString(), {
+        method: "GET",
+        headers,
+        redirect: "follow",
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (httpsRes.ok && httpsRes.body) {
+        if (!httpsRes.url || validateExternalStreamUrl(httpsRes.url)) {
+          return httpsRes;
+        }
+      }
+      await httpsRes.body?.cancel();
+    } catch {
+      clearTimeout(timer);
+      // Broadcaster doesn't support HTTPS — fall back to original HTTP URL
+    }
+  }
+
+  return fetchFn(targetUrl.toString(), {
+    method: "GET",
+    headers,
+    redirect: "follow",
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+  });
+}
+
 export async function fetchIcyNowPlaying(
   targetUrl: URL,
   fetchFn: typeof fetch = fetch
@@ -612,16 +672,16 @@ export async function fetchIcyNowPlaying(
 
   let res: Response;
   try {
-    res = await fetchFn(targetUrl.toString(), {
-      method: "GET",
-      headers: {
+    res = await fetchStreamCandidate(
+      targetUrl,
+      {
         "Icy-MetaData": "1",
         "User-Agent": USER_AGENT,
         Accept: "*/*",
       },
-      redirect: "follow",
-      signal: AbortSignal.timeout(4500),
-    });
+      4500,
+      fetchFn
+    );
   } catch {
     return base;
   }
@@ -690,16 +750,16 @@ export async function resolveCustomStream(
   targetUrl: URL,
   fetchFn: typeof fetch = fetch
 ): Promise<RadioResolveResult> {
-  const res = await fetchFn(targetUrl.toString(), {
-    method: "GET",
-    headers: {
+  const res = await fetchStreamCandidate(
+    targetUrl,
+    {
       "Icy-MetaData": "1",
       "User-Agent": USER_AGENT,
       Accept: "*/*",
     },
-    redirect: "follow",
-    signal: AbortSignal.timeout(5000),
-  });
+    5000,
+    fetchFn
+  );
 
   const finalUrlStr = res.url || targetUrl.toString();
   const validatedFinal = validateExternalStreamUrl(finalUrlStr);
@@ -763,14 +823,15 @@ export async function relayRadioStream(
   targetUrl: URL,
   fetchFn: typeof fetch = fetch
 ): Promise<Response> {
-  const upstream = await fetchFn(targetUrl.toString(), {
-    method: "GET",
-    headers: {
+  const upstream = await fetchStreamCandidate(
+    targetUrl,
+    {
       "User-Agent": USER_AGENT,
       Accept: "audio/*, application/ogg, */*;q=0.8",
     },
-    redirect: "follow",
-  });
+    null,
+    fetchFn
+  );
 
   if (upstream.url && !validateExternalStreamUrl(upstream.url)) {
     await upstream.body?.cancel();
@@ -812,19 +873,20 @@ export async function relayRadioStream(
     if (unwrapped) {
       const validUnwrapped = validateExternalStreamUrl(unwrapped);
       if (validUnwrapped) {
-        const audioUpstream = await fetchFn(validUnwrapped.toString(), {
-          method: "GET",
-          headers: {
+        const audioUpstream = await fetchStreamCandidate(
+          validUnwrapped,
+          {
             "User-Agent": USER_AGENT,
             Accept: "audio/*, */*;q=0.8",
           },
-          redirect: "follow",
-        });
+          null,
+          fetchFn
+        );
         if (audioUpstream.ok && audioUpstream.body) {
           return new Response(audioUpstream.body, {
             status: 200,
             headers: {
-              "Content-Type": audioUpstream.headers.get("content-type") ?? "audio/mpeg",
+              "Content-Type": normalizeAudioContentType(audioUpstream.headers.get("content-type")),
               "Cache-Control": "no-store",
               "X-Content-Type-Options": "nosniff",
               "X-Remlap-Relay": "unwrapped",
@@ -836,11 +898,11 @@ export async function relayRadioStream(
     }
   }
 
-  // Stream response body directly without buffering
+  // Stream response body directly without buffering, normalizing Shoutcast audio/aacp -> audio/aac
   return new Response(upstream.body, {
     status: 200,
     headers: {
-      "Content-Type": contentType,
+      "Content-Type": normalizeAudioContentType(contentType),
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
       "X-Remlap-Relay": "direct",
