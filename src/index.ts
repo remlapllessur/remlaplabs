@@ -1,4 +1,4 @@
-import { searchCities } from "./services/geocode";
+import { reverseGeocode, searchCities } from "./services/geocode";
 import { buildEdgeTelemetry, resolveLocation } from "./services/location";
 import { fetchLocalNews } from "./services/news";
 import { fetchSportsForLocation } from "./services/sports";
@@ -8,7 +8,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
 };
 
 function jsonResponse(
@@ -74,6 +74,23 @@ async function handleApiRoute(
     const q = url.searchParams.get("q") ?? "";
     const results = await searchCities(q);
     return jsonResponse({ results }, 200, { "Cache-Control": "public, max-age=3600" });
+  }
+
+  if (pathname === "/api/reverse-geocode") {
+    const lat = Number(url.searchParams.get("lat"));
+    const lon = Number(url.searchParams.get("lon"));
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon) ||
+      lat < -90 ||
+      lat > 90 ||
+      lon < -180 ||
+      lon > 180
+    ) {
+      return jsonResponse({ error: "Valid lat and lon query parameters are required" }, 400);
+    }
+    const result = await reverseGeocode(lat, lon);
+    return jsonResponse({ result }, 200, { "Cache-Control": "public, max-age=3600" });
   }
 
   return jsonResponse({ error: "Not found", path: pathname }, 404);

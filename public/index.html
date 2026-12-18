@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Remlap Labs — Local Briefing &amp; Browser Telemetry</title>
-  <meta name="description" content="Remlap Labs is an edge-powered personal lab delivering live local time, weather, Big 4 pro sports results, top 5 local news stories, and a transparent browser telemetry inspector.">
+  <meta name="description" content="Remlap Labs delivers live local time, weather, Big 4 pro sports results, top 5 local news stories, and a transparent browser telemetry inspector.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,28 +41,28 @@
         <div class="brand-lockup">
           <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <path d="M24 5L5 15.5L24 26L43 15.5L24 5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
-            <path d="M5 24.5L24 35L43 24.5" stroke="#c44522" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 24.5L24 35L43 24.5" stroke="#b83d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M5 33.5L24 44L43 33.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
           </svg>
-          <div>
-            <h1 class="brand-title">Remlap Labs</h1>
-            <p class="brand-subtitle">Edge-personalized local briefing, pro sports desk &amp; live browser telemetry lab.</p>
-          </div>
+          <h1 class="brand-title">Remlap Labs</h1>
         </div>
         <div class="masthead-edition">
           <div class="edition-location-line">
             <span class="live-indicator" aria-hidden="true"></span>
             <strong id="masthead-location">Locating edition…</strong>
           </div>
-          <div id="masthead-source">Cloudflare Edge Geolocation</div>
+          <div class="edition-source-row">
+            <span id="masthead-source">Approx. via IP</span>
+            <button type="button" class="inline-action-link" id="masthead-refine-btn">Refine</button>
+          </div>
         </div>
       </div>
 
-      <!-- Primary Navigation (structured for future pages) -->
+      <!-- Primary Navigation -->
       <nav class="primary-nav" aria-label="Primary navigation">
         <ul class="nav-list">
-          <li><a href="#top" class="nav-link is-active" aria-current="page">Front Page</a></li>
-          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="projects">Projects <span class="nav-soon-tag">Soon</span></button></li>
+          <li><a href="/" class="nav-link is-active" aria-current="page">Front Page</a></li>
+          <li><a href="/projects" class="nav-link">Projects</a></li>
           <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="gallery">Photo Gallery <span class="nav-soon-tag">Soon</span></button></li>
           <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="comments">Comments <span class="nav-soon-tag">Soon</span></button></li>
           <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="about">About <span class="nav-soon-tag">Soon</span></button></li>
@@ -207,12 +207,12 @@
           </div>
           <div class="privacy-promise">
             <span class="live-indicator" aria-hidden="true"></span>
-            <span>Client-Side &amp; Edge Echo Only · Zero Storage</span>
+            <span>Client-Side &amp; Edge Echo Only · Never Logged to a Database</span>
           </div>
         </div>
 
         <p class="telemetry-intro">
-          Every website you visit can passively read your device traits, browser engine, language headers, timezone, privacy flags, and live on-page interactions. Remlap Labs surfaces these signals back to you in real time — nothing here is saved, logged to a database, or shared with third parties.
+          Every website you visit can passively read your device traits, browser engine, language headers, timezone, privacy flags, and live on-page interactions. Remlap Labs surfaces these signals back to you in real time — nothing here is stored server-side or shared with third parties.
         </p>
 
         <div class="telemetry-grid">
@@ -324,11 +324,11 @@
 
               <div class="trail-box">
                 <div class="trail-canvas-wrap">
-                  <canvas id="behavior-canvas" width="420" height="164" aria-label="Live pointer movement trail visualization"></canvas>
+                  <canvas id="behavior-canvas" width="420" height="176" aria-label="Live pointer movement trail visualization"></canvas>
                 </div>
                 <div class="trail-caption">
                   <span id="beh-last-target">Last click: none yet</span>
-                  <span>Local RAM only · Never transmitted</span>
+                  <span>Keys: count only · Never transmitted</span>
                 </div>
               </div>
             </div>
@@ -341,11 +341,11 @@
     <footer class="site-footer">
       <div class="footer-left">
         <span class="footer-brand">Remlap Labs · remlaplabs.com</span>
-        <span>Built on Cloudflare Workers · Weather via Open-Meteo · Scores via ESPN · Local Wire via Google News RSS</span>
+        <span>Built on Cloudflare Workers · Weather via Open-Meteo · Scores via ESPN · Local Wire via Bing &amp; Google News RSS</span>
       </div>
       <div class="footer-links">
+        <a href="/projects">Projects</a>
         <a href="mailto:hello@remlaplabs.com">hello@remlaplabs.com</a>
-        <button type="button" class="roadmap-trigger" data-roadmap="projects">Roadmap</button>
         <a href="#top">Back to top ↑</a>
       </div>
     </footer>
@@ -358,14 +358,23 @@
         <h2 class="modal-title" id="city-modal-title">Choose Briefing Location</h2>
         <button type="button" class="modal-close" id="close-city-modal" aria-label="Close location modal">✕</button>
       </div>
+      <p class="modal-help">
+        Automatic IP geolocation estimates your city from your ISP hub (which can land a town over). Use browser GPS or search your town below — your choice is saved locally in your browser.
+      </p>
+      <div class="gps-row">
+        <button type="button" class="gps-btn" id="use-gps-btn">
+          <span>◎ Use Precise Location (GPS)</span>
+        </button>
+        <span class="gps-status" id="gps-status"></span>
+      </div>
       <form class="search-row" id="city-search-form">
         <label for="city-search-input" class="sr-only">Search city</label>
-        <input type="text" id="city-search-input" class="text-input" placeholder="Search any city (e.g., Denver, Boston, Seattle)…" autocomplete="off">
+        <input type="text" id="city-search-input" class="text-input" placeholder="Search any city (e.g., Naperville, Denver, Boston)…" autocomplete="off">
         <button type="submit" class="primary-btn">Search</button>
       </form>
       <div class="city-results" id="city-search-results"></div>
       <div class="preset-cities">
-        <div class="preset-label">Quick Markets</div>
+        <div class="preset-label">Quick Cities</div>
         <div class="preset-list" id="city-presets"></div>
       </div>
     </div>
@@ -375,17 +384,13 @@
   <div class="modal-backdrop" id="roadmap-modal" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 class="modal-title" id="roadmap-modal-title">Remlap Labs Roadmap</h2>
+        <h2 class="modal-title" id="roadmap-modal-title">Upcoming Lab Sections</h2>
         <button type="button" class="modal-close" id="close-roadmap-modal" aria-label="Close roadmap modal">✕</button>
       </div>
-      <p style="font-size: 0.88rem; color: var(--ink-secondary);">
-        Remlap Labs is expanding in modular phases. Here are the upcoming pages currently in the workshop:
+      <p class="modal-help">
+        Remlap Labs is growing in modular phases. Check out the live <a href="/projects" class="inline-action-link">Projects page</a>, or see what's next in the workshop:
       </p>
       <div class="roadmap-list">
-        <div class="roadmap-item" data-roadmap-item="projects">
-          <h4>Projects</h4>
-          <p>Interactive write-ups, live demos, and Cloudflare Workers experiments shipped from the lab.</p>
-        </div>
         <div class="roadmap-item" data-roadmap-item="gallery">
           <h4>Photo Gallery</h4>
           <p>Curated photography archive with EXIF metadata, edge-optimized image delivery, and lightbox viewing.</p>

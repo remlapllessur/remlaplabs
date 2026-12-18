@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projects — Remlap Labs</title>
+  <meta name="description" content="Sites, tools, and web games built and hosted across Remlap Labs domains on Cloudflare.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Utility Bar -->
+    <div class="utility-bar" role="region" aria-label="Page status and theme control">
+      <div class="utility-meta">
+        <span>REMLAP LABS · PROJECTS</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-edge-node">EDGE: CLOUDFLARE</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-protocol">DIRECTORY</span>
+      </div>
+      <div class="utility-controls">
+        <a href="/" class="chip-btn">← Front Page</a>
+        <button type="button" class="chip-btn" id="theme-toggle-btn" aria-label="Switch color theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <a href="/" class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 5L5 15.5L24 26L43 15.5L24 5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M5 24.5L24 35L43 24.5" stroke="#b83d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 33.5L24 44L43 33.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          </svg>
+          <h1 class="brand-title">Remlap Labs</h1>
+        </a>
+        <div class="masthead-edition">
+          <div class="edition-location-line">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <strong>Projects Index</strong>
+          </div>
+          <div class="edition-source-row">Sites, tools &amp; mini-games on Cloudflare</div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/" class="nav-link">Front Page</a></li>
+          <li><a href="/projects" class="nav-link is-active" aria-current="page">Projects</a></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="gallery">Photo Gallery <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="comments">Comments <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="about">About <span class="nav-soon-tag">Soon</span></button></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="section-block" aria-labelledby="projects-heading">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">Lab Portfolio</p>
+            <h2 class="section-title" id="projects-heading">Active Domains &amp; Web Projects</h2>
+          </div>
+          <div class="section-meta">2 Primary Domains · 3 Companion Games</div>
+        </div>
+
+        <p class="projects-lead">
+          A directory of the other web apps, daily briefings, logistics tools, and browser mini-games built and hosted across my Cloudflare domains.
+        </p>
+
+        <div class="projects-grid">
+          <!-- Domain 1: The Naperville Nugget -->
+          <article class="project-card project-card--full">
+            <div class="project-card-top">
+              <div>
+                <a href="https://napervillenugget.com" target="_blank" rel="noopener noreferrer" class="project-domain">napervillenugget.com</a>
+                <h3 class="project-name">The Naperville Nugget</h3>
+              </div>
+              <a href="https://napervillenugget.com" target="_blank" rel="noopener noreferrer" class="project-visit-btn">Visit Site ↗</a>
+            </div>
+
+            <blockquote class="project-snippet">
+              "Your daily 6:00 AM Naperville, IL briefing: local, regional, and national news summaries, upcoming local events, Naperville directory, live weather, Metra BNSF alerts, and Chicago sports."
+            </blockquote>
+
+            <p class="project-desc">
+              A fast, read-only morning newspaper built specifically for residents of Naperville, Illinois. Every day at 6:00 AM Central it compiles top local stories, 7-day community events, and regional updates alongside a continuously refreshed dashboard featuring National Weather Service forecasts, holiday trash pickup alerts, Metra BNSF advisories, and Chicago sports.
+            </p>
+
+            <div class="companion-heading">Companion Subdomains &amp; Games</div>
+            <div class="companion-list">
+              <a href="https://ogden59.napervillenugget.com" target="_blank" rel="noopener noreferrer" class="companion-card">
+                <div class="companion-top">
+                  <span class="companion-name">Ogden &amp; 59: Gridlock Gauntlet</span>
+                  <span aria-hidden="true">↗</span>
+                </div>
+                <span class="companion-url">ogden59.napervillenugget.com</span>
+                <p class="companion-snippet">
+                  <strong>Snippet:</strong> "You’ve been appointed Naperville’s emergency Traffic Signal Director at the busiest crossroads in DuPage County."
+                </p>
+                <p class="companion-snippet">
+                  Playable traffic-signal strategy game set at Naperville’s iconic Route 59 and Ogden Avenue intersection — keep commuters moving before gridlock takes over.
+                </p>
+              </a>
+
+              <a href="https://djiceyslidesgroove.napervillenugget.com" target="_blank" rel="noopener noreferrer" class="companion-card">
+                <div class="companion-top">
+                  <span class="companion-name">DJ Icey Slide’s Groove</span>
+                  <span aria-hidden="true">↗</span>
+                </div>
+                <span class="companion-url">djiceyslidesgroove.napervillenugget.com</span>
+                <p class="companion-snippet">
+                  <strong>Snippet:</strong> "8-Bit Neon Air Hockey — first to 2 goals wins each Best-of-3 set. Beat all 5 DJ Bosses to rule the frozen dancefloor!"
+                </p>
+                <p class="companion-snippet">
+                  Retro arcade air-hockey browser game featuring escalating boss matchups and neon pixel visuals.
+                </p>
+              </a>
+            </div>
+          </article>
+
+          <!-- Domain 2: MultiModalTrack -->
+          <article class="project-card project-card--full">
+            <div class="project-card-top">
+              <div>
+                <a href="https://multimodaltrack.com" target="_blank" rel="noopener noreferrer" class="project-domain">multimodaltrack.com</a>
+                <h3 class="project-name">MultiModalTrack</h3>
+              </div>
+              <a href="https://multimodaltrack.com" target="_blank" rel="noopener noreferrer" class="project-visit-btn">Visit Site ↗</a>
+            </div>
+
+            <blockquote class="project-snippet">
+              "Simple and smart tracking router for Airfreight AWBs, Ocean containers &amp; BOLs, Ground LTL/FTL PROs, and global Parcel carriers."
+            </blockquote>
+
+            <p class="project-desc">
+              A streamlined freight and parcel tracking utility built for supply-chain workflows. Paste any Air Waybill, ocean container number, SCAC+PRO, or parcel ID to automatically validate check digits, format and copy the tracking string, and jump directly to the right carrier tracker.
+            </p>
+
+            <div class="companion-heading">Companion Subdomain &amp; Game</div>
+            <div class="companion-list">
+              <a href="https://kingstonexpress.multimodaltrack.com" target="_blank" rel="noopener noreferrer" class="companion-card">
+                <div class="companion-top">
+                  <span class="companion-name">Kingston Express</span>
+                  <span aria-hidden="true">↗</span>
+                </div>
+                <span class="companion-url">kingstonexpress.multimodaltrack.com</span>
+                <p class="companion-snippet">
+                  <strong>Snippet:</strong> "Tap the matching transport dock below to route the glowing cargo package before it splashes into Kingston Harbour!"
+                </p>
+                <p class="companion-snippet">
+                  Fast-paced cargo routing arcade mini-game built as a playful companion to MultiModalTrack.
+                </p>
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span class="footer-brand">Remlap Labs · remlaplabs.com</span>
+        <span>All projects built &amp; deployed on Cloudflare Workers and Pages</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Front Page</a>
+        <a href="mailto:hello@remlaplabs.com">hello@remlaplabs.com</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Roadmap Modal (Future Sections) -->
+  <div class="modal-backdrop" id="roadmap-modal" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="roadmap-modal-title">Upcoming Lab Sections</h2>
+        <button type="button" class="modal-close" id="close-roadmap-modal" aria-label="Close roadmap modal">✕</button>
+      </div>
+      <p class="modal-help">
+        Additional Remlap Labs pages currently planned in the workshop:
+      </p>
+      <div class="roadmap-list">
+        <div class="roadmap-item" data-roadmap-item="gallery">
+          <h4>Photo Gallery</h4>
+          <p>Curated photography archive with EXIF metadata, edge-optimized image delivery, and lightbox viewing.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="comments">
+          <h4>Comments &amp; Guestbook</h4>
+          <p>Lightweight, moderated community notes powered by Cloudflare D1 and Turnstile spam protection.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="about">
+          <h4>About</h4>
+          <p>The story behind Remlap Labs, technical stack notes, colophon, and contact channels.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,7 +1,14 @@
 (() => {
   "use strict";
 
+  const STORAGE_KEYS = {
+    location: "remlaplabs_location_v1",
+    theme: "remlaplabs_theme_v1",
+    unit: "remlaplabs_unit_v1",
+  };
+
   const PRESET_CITIES = [
+    { name: "Naperville", region: "Illinois", regionCode: "IL", country: "US", latitude: 41.7508, longitude: -88.1535, timezone: "America/Chicago" },
     { name: "Chicago", region: "Illinois", regionCode: "IL", country: "US", latitude: 41.8781, longitude: -87.6298, timezone: "America/Chicago" },
     { name: "New York", region: "New York", regionCode: "NY", country: "US", latitude: 40.7128, longitude: -74.006, timezone: "America/New_York" },
     { name: "Los Angeles", region: "California", regionCode: "CA", country: "US", latitude: 34.0522, longitude: -118.2437, timezone: "America/Los_Angeles" },
@@ -9,7 +16,6 @@
     { name: "Seattle", region: "Washington", regionCode: "WA", country: "US", latitude: 47.6062, longitude: -122.3321, timezone: "America/Los_Angeles" },
     { name: "Miami", region: "Florida", regionCode: "FL", country: "US", latitude: 25.7617, longitude: -80.1918, timezone: "America/New_York" },
     { name: "Boston", region: "Massachusetts", regionCode: "MA", country: "US", latitude: 42.3601, longitude: -71.0589, timezone: "America/New_York" },
-    { name: "Toronto", region: "Ontario", regionCode: "ON", country: "CA", latitude: 43.6532, longitude: -79.3832, timezone: "America/Toronto" },
   ];
 
   const state = {
@@ -22,7 +28,29 @@
     clockTimer: null,
   };
 
-  /* ---------- Utilities ---------- */
+  /* ---------- Safe Storage Helpers ---------- */
+
+  function readStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      if (value === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, value);
+      }
+    } catch {
+      // Storage blocked by browser settings
+    }
+  }
+
+  /* ---------- DOM & Formatting Utilities ---------- */
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -100,6 +128,13 @@
     return new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(dt);
   }
 
+  function formatShortDate(iso) {
+    if (!iso) return "";
+    const parsed = Date.parse(iso);
+    if (!Number.isFinite(parsed)) return "";
+    return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(parsed));
+  }
+
   function locationQueryString(loc) {
     if (!loc || !state.isOverride) return "";
     const params = new URLSearchParams({
@@ -132,27 +167,43 @@
 
   /* ---------- Theme & Units ---------- */
 
-  function applyTheme(nextTheme) {
+  function applyTheme(nextTheme, persist = false) {
     state.theme = nextTheme;
     document.documentElement.setAttribute("data-theme", nextTheme);
     const btn = document.getElementById("theme-toggle-btn");
     if (btn) btn.textContent = nextTheme === "dark" ? "Light" : "Dark";
+    if (persist) writeStorage(STORAGE_KEYS.theme, nextTheme);
   }
 
   function initThemeAndUnits() {
+    const savedTheme = readStorage(STORAGE_KEYS.theme);
     const prefersDark =
       window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    applyTheme(prefersDark ? "dark" : "light");
+    applyTheme(savedTheme === "dark" || savedTheme === "light" ? savedTheme : prefersDark ? "dark" : "light");
 
-    document.getElementById("theme-toggle-btn").addEventListener("click", () => {
-      applyTheme(state.theme === "dark" ? "light" : "dark");
-    });
+    const savedUnit = readStorage(STORAGE_KEYS.unit);
+    if (savedUnit === "C" || savedUnit === "F") {
+      state.unit = savedUnit;
+      const unitBtn = document.getElementById("unit-toggle-btn");
+      if (unitBtn) unitBtn.textContent = `°${state.unit}`;
+    }
 
-    document.getElementById("unit-toggle-btn").addEventListener("click", () => {
-      state.unit = state.unit === "F" ? "C" : "F";
-      document.getElementById("unit-toggle-btn").textContent = `°${state.unit}`;
-      if (state.weather) renderWeather(state.weather);
-    });
+    const themeBtn = document.getElementById("theme-toggle-btn");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", () => {
+        applyTheme(state.theme === "dark" ? "light" : "dark", true);
+      });
+    }
+
+    const unitBtn = document.getElementById("unit-toggle-btn");
+    if (unitBtn) {
+      unitBtn.addEventListener("click", () => {
+        state.unit = state.unit === "F" ? "C" : "F";
+        unitBtn.textContent = `°${state.unit}`;
+        writeStorage(STORAGE_KEYS.unit, state.unit);
+        if (state.weather) renderWeather(state.weather);
+      });
+    }
   }
 
   /* ---------- Local Clock ---------- */
@@ -176,6 +227,7 @@
     const dateEl = document.getElementById("live-date");
     const tzEl = document.getElementById("clock-timezone");
     const offsetEl = document.getElementById("clock-offset");
+    if (!clockEl || !dateEl) return;
 
     const safeTz = (() => {
       try {
@@ -263,7 +315,7 @@
     }
   }
 
-  /* ---------- Sports Rendering ---------- */
+  /* ---------- Sports Rendering (with explicit Offseason status) ---------- */
 
   function renderSports(data) {
     const label = document.getElementById("sports-market-label");
@@ -281,6 +333,7 @@
     }
 
     for (const team of data.teams) {
+      const isOffseason = team.seasonState === "offseason";
       const badge = el("div", { class: "team-badge" });
       if (team.logo) {
         const img = el("img", { src: team.logo, alt: `${team.teamName} logo`, loading: "lazy" });
@@ -294,10 +347,12 @@
 
       const topLineChildren = [el("span", { class: "league-tag", text: team.league })];
       if (team.record) {
-        topLineChildren.push(el("span", { class: "team-record", text: team.record }));
-      }
-      if (team.seasonState === "offseason") {
-        topLineChildren.push(el("span", { class: "team-record", text: "· Offseason" }));
+        topLineChildren.push(
+          el("span", {
+            class: "team-record",
+            text: isOffseason ? `Final: ${team.record}` : team.record,
+          })
+        );
       }
 
       const infoChildren = [
@@ -309,22 +364,35 @@
         infoChildren.push(
           el("div", {
             class: "team-next",
-            text: `Next: ${team.nextGame.matchup} · ${team.nextGame.statusDetail}`,
+            text: isOffseason
+              ? `Next scheduled: ${team.nextGame.matchup}`
+              : `Next: ${team.nextGame.matchup} · ${team.nextGame.statusDetail}`,
           })
         );
       }
 
       const scoreCol = el("div", { class: "team-score-col" });
       const g = team.latestGame;
-      if (g && g.teamScore !== null && g.opponentScore !== null) {
+
+      if (isOffseason) {
+        scoreCol.appendChild(el("span", { class: "outcome-pill outcome-offseason", text: "OFFSEASON" }));
+        if (g && g.teamScore !== null && g.opponentScore !== null) {
+          const vsPrefix = g.isHome ? "vs" : "@";
+          scoreCol.appendChild(
+            el("div", { class: "score-sub", text: `Last: ${g.outcome} ${g.teamScore}–${g.opponentScore} ${vsPrefix} ${g.opponentAbbr}` })
+          );
+        } else {
+          scoreCol.appendChild(el("div", { class: "score-sub", text: "Season concluded" }));
+        }
+      } else if (g && g.teamScore !== null && g.opponentScore !== null) {
         let pillClass = "outcome-pill outcome-neutral";
         let pillText = g.outcome;
         if (g.outcome === "W") {
           pillClass = "outcome-pill outcome-w";
-          pillText = team.seasonState === "offseason" ? "LAST · W" : "WIN";
+          pillText = "WIN";
         } else if (g.outcome === "L") {
           pillClass = "outcome-pill outcome-l";
-          pillText = team.seasonState === "offseason" ? "LAST · L" : "LOSS";
+          pillText = "LOSS";
         } else if (g.outcome === "LIVE") {
           pillClass = "outcome-pill outcome-live";
           pillText = "LIVE";
@@ -338,23 +406,16 @@
         scoreCol.appendChild(el("div", { class: "score-sub", text: g.statusDetail || formatShortDate(g.date) }));
       } else {
         scoreCol.appendChild(el("span", { class: "outcome-pill outcome-neutral", text: "SCHEDULE" }));
-        scoreCol.appendChild(el("div", { class: "score-sub", text: "No recent final" }));
+        scoreCol.appendChild(el("div", { class: "score-sub", text: "Awaiting next game" }));
       }
 
       container.appendChild(
-        el("div", { class: "sports-row" }, [
+        el("div", { class: isOffseason ? "sports-row sports-row--offseason" : "sports-row" }, [
           el("div", { class: "team-identity" }, [badge, el("div", { class: "team-info" }, infoChildren)]),
           scoreCol,
         ])
       );
     }
-  }
-
-  function formatShortDate(iso) {
-    if (!iso) return "";
-    const parsed = Date.parse(iso);
-    if (!Number.isFinite(parsed)) return "";
-    return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(parsed));
   }
 
   /* ---------- Top 5 Local News Rendering ---------- */
@@ -408,6 +469,7 @@
 
   function renderKvList(containerId, rows) {
     const container = document.getElementById(containerId);
+    if (!container) return;
     container.innerHTML = "";
     for (const [key, value] of rows) {
       container.appendChild(
@@ -468,7 +530,7 @@
         .replace(/^ANGLE\s*\(([^,]+,\s*)?/, "")
         .replace(/\)+$/, "")
         .trim();
-      return cleaned.length > 44 ? `${cleaned.slice(0, 43).trim()}…` : cleaned;
+      return cleaned.length > 42 ? `${cleaned.slice(0, 41).trim()}…` : cleaned;
     } catch {
       return "Restricted";
     }
@@ -485,6 +547,8 @@
   }
 
   async function populateTelemetryPanels(edgeData) {
+    if (!document.getElementById("telemetry-os")) return;
+
     const ua = navigator.userAgent || "";
     const { engine, browser } = detectBrowserAndEngine(ua);
 
@@ -627,6 +691,9 @@
   /* ---------- Live Behavior Tracking Monitor ---------- */
 
   function initLiveBehaviorTracker() {
+    const canvas = document.getElementById("behavior-canvas");
+    if (!canvas) return;
+
     const tracker = {
       paused: false,
       x: 0,
@@ -648,23 +715,21 @@
       visibleSections: new Set(),
     };
 
-    const canvas = document.getElementById("behavior-canvas");
-    const ctx2d = canvas ? canvas.getContext("2d") : null;
+    const ctx2d = canvas.getContext("2d");
 
     function drawTrail() {
-      if (!ctx2d || !canvas) return;
+      if (!ctx2d) return;
       const w = canvas.width;
       const h = canvas.height;
       ctx2d.clearRect(0, 0, w, h);
 
       const accent = getComputedStyle(document.documentElement)
         .getPropertyValue("--accent-primary")
-        .trim() || "#c44522";
+        .trim() || "#b83d1b";
       const muted = getComputedStyle(document.documentElement)
         .getPropertyValue("--rule-medium")
         .trim() || "rgba(20,23,26,0.16)";
 
-      // Subtle crosshair guides
       ctx2d.strokeStyle = muted;
       ctx2d.lineWidth = 1;
       ctx2d.beginPath();
@@ -681,8 +746,8 @@
         const p1 = tracker.trail[i];
         const alpha = i / tracker.trail.length;
         ctx2d.strokeStyle = accent;
-        ctx2d.globalAlpha = 0.15 + alpha * 0.85;
-        ctx2d.lineWidth = 1.5 + alpha * 1.5;
+        ctx2d.globalAlpha = 0.18 + alpha * 0.82;
+        ctx2d.lineWidth = 1.6 + alpha * 1.5;
         ctx2d.beginPath();
         ctx2d.moveTo(p0.nx * w, p0.ny * h);
         ctx2d.lineTo(p1.nx * w, p1.ny * h);
@@ -693,7 +758,7 @@
       ctx2d.globalAlpha = 1;
       ctx2d.fillStyle = accent;
       ctx2d.beginPath();
-      ctx2d.arc(tip.nx * w, tip.ny * h, 4, 0, Math.PI * 2);
+      ctx2d.arc(tip.nx * w, tip.ny * h, 4.5, 0, Math.PI * 2);
       ctx2d.fill();
     }
 
@@ -862,40 +927,58 @@
     renderBehavior();
   }
 
-  /* ---------- Modals: City Switcher & Roadmap ---------- */
+  /* ---------- Modals: City Switcher, Precise GPS & Roadmap ---------- */
 
   function initModals() {
     const cityModal = document.getElementById("city-modal");
     const roadmapModal = document.getElementById("roadmap-modal");
     const searchInput = document.getElementById("city-search-input");
     const resultsBox = document.getElementById("city-search-results");
+    const gpsBtn = document.getElementById("use-gps-btn");
+    const gpsStatus = document.getElementById("gps-status");
 
     const openModal = (modal) => {
+      if (!modal) return;
       modal.classList.add("is-open");
-      if (modal === cityModal) {
+      if (modal === cityModal && searchInput) {
+        if (gpsStatus) gpsStatus.textContent = "";
         setTimeout(() => searchInput.focus(), 50);
       }
     };
-    const closeModal = (modal) => modal.classList.remove("is-open");
+    const closeModal = (modal) => {
+      if (modal) modal.classList.remove("is-open");
+    };
 
-    document.getElementById("open-city-btn").addEventListener("click", () => openModal(cityModal));
-    document.getElementById("close-city-modal").addEventListener("click", () => closeModal(cityModal));
-    cityModal.addEventListener("click", (e) => {
-      if (e.target === cityModal) closeModal(cityModal);
-    });
+    const openCityBtn = document.getElementById("open-city-btn");
+    const refineBtn = document.getElementById("masthead-refine-btn");
+    if (openCityBtn) openCityBtn.addEventListener("click", () => openModal(cityModal));
+    if (refineBtn) refineBtn.addEventListener("click", () => openModal(cityModal));
 
-    document.getElementById("close-roadmap-modal").addEventListener("click", () => closeModal(roadmapModal));
-    roadmapModal.addEventListener("click", (e) => {
-      if (e.target === roadmapModal) closeModal(roadmapModal);
-    });
+    const closeCityBtn = document.getElementById("close-city-modal");
+    if (closeCityBtn) closeCityBtn.addEventListener("click", () => closeModal(cityModal));
+    if (cityModal) {
+      cityModal.addEventListener("click", (e) => {
+        if (e.target === cityModal) closeModal(cityModal);
+      });
+    }
+
+    const closeRoadmapBtn = document.getElementById("close-roadmap-modal");
+    if (closeRoadmapBtn) closeRoadmapBtn.addEventListener("click", () => closeModal(roadmapModal));
+    if (roadmapModal) {
+      roadmapModal.addEventListener("click", (e) => {
+        if (e.target === roadmapModal) closeModal(roadmapModal);
+      });
+    }
 
     document.querySelectorAll(".roadmap-trigger").forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.getAttribute("data-roadmap");
-        roadmapModal.querySelectorAll("[data-roadmap-item]").forEach((item) => {
-          item.classList.toggle("is-highlighted", item.getAttribute("data-roadmap-item") === target);
-        });
-        openModal(roadmapModal);
+        if (roadmapModal) {
+          roadmapModal.querySelectorAll("[data-roadmap-item]").forEach((item) => {
+            item.classList.toggle("is-highlighted", item.getAttribute("data-roadmap-item") === target);
+          });
+          openModal(roadmapModal);
+        }
       });
     });
 
@@ -906,79 +989,141 @@
       }
     });
 
-    const presetList = document.getElementById("city-presets");
-    for (const preset of PRESET_CITIES) {
-      const btn = el("button", { type: "button", class: "chip-btn", text: preset.name });
-      btn.addEventListener("click", () => {
-        selectCustomLocation(preset);
-        closeModal(cityModal);
-      });
-      presetList.appendChild(btn);
-    }
-
-    document.getElementById("city-search-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const q = searchInput.value.trim();
-      if (q.length < 2) return;
-      resultsBox.innerHTML = "";
-      resultsBox.appendChild(el("div", { class: "status-note", text: "Searching cities…" }));
-
-      try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        resultsBox.innerHTML = "";
-        if (!data.results || data.results.length === 0) {
-          resultsBox.appendChild(el("div", { class: "status-note", text: "No matching cities found." }));
+    if (gpsBtn) {
+      gpsBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          gpsStatus.textContent = "Browser geolocation is not available.";
           return;
         }
-        for (const item of data.results) {
-          const btn = el("button", { type: "button", class: "city-result-btn" }, [
-            el("span", { text: [item.name, item.region].filter(Boolean).join(", ") }),
-            el("span", { class: "city-result-sub", text: `${item.country} · ${item.timezone}` }),
-          ]);
-          btn.addEventListener("click", () => {
-            selectCustomLocation(item);
-            closeModal(cityModal);
-          });
-          resultsBox.appendChild(btn);
-        }
-      } catch {
-        resultsBox.innerHTML = "";
-        resultsBox.appendChild(el("div", { class: "status-note", text: "City lookup failed. Please try again." }));
+        gpsStatus.textContent = "Requesting browser location…";
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const { latitude, longitude } = pos.coords;
+            gpsStatus.textContent = "Matching city…";
+            try {
+              const res = await fetch(
+                `/api/reverse-geocode?lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`
+              );
+              const data = await res.json();
+              const resolved = data.result;
+              const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+              selectCustomLocation(
+                {
+                  name: resolved?.name || "Current Location",
+                  region: resolved?.region || "",
+                  regionCode: resolved?.regionCode || "",
+                  country: resolved?.country || "US",
+                  latitude,
+                  longitude,
+                  timezone: browserTz,
+                },
+                "browser-gps"
+              );
+              gpsStatus.textContent = "";
+              closeModal(cityModal);
+            } catch {
+              gpsStatus.textContent = "Could not resolve city name. Try searching below.";
+            }
+          },
+          (err) => {
+            gpsStatus.textContent =
+              err.code === 1
+                ? "Location permission denied. Search your city below."
+                : "Could not read GPS position. Search your city below.";
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+        );
+      });
+    }
+
+    const presetList = document.getElementById("city-presets");
+    if (presetList) {
+      for (const preset of PRESET_CITIES) {
+        const btn = el("button", { type: "button", class: "chip-btn", text: preset.name });
+        btn.addEventListener("click", () => {
+          selectCustomLocation(preset, "user-override");
+          closeModal(cityModal);
+        });
+        presetList.appendChild(btn);
       }
-    });
+    }
 
-    document.getElementById("reset-location-btn").addEventListener("click", () => {
-      state.isOverride = false;
-      state.activeLocation = state.edgeTelemetry?.location || null;
-      document.getElementById("reset-location-btn").hidden = true;
-      updateEditionHeader();
-      loadLocalizedSections();
-    });
+    const searchForm = document.getElementById("city-search-form");
+    if (searchForm) {
+      searchForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = searchInput.value.trim();
+        if (q.length < 2) return;
+        resultsBox.innerHTML = "";
+        resultsBox.appendChild(el("div", { class: "status-note", text: "Searching cities…" }));
 
-    document.getElementById("refresh-news-btn").addEventListener("click", () => {
-      loadNews();
-    });
+        try {
+          const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+          const data = await res.json();
+          resultsBox.innerHTML = "";
+          if (!data.results || data.results.length === 0) {
+            resultsBox.appendChild(el("div", { class: "status-note", text: "No matching cities found." }));
+            return;
+          }
+          for (const item of data.results) {
+            const btn = el("button", { type: "button", class: "city-result-btn" }, [
+              el("span", { text: [item.name, item.region].filter(Boolean).join(", ") }),
+              el("span", { class: "city-result-sub", text: `${item.country} · ${item.timezone}` }),
+            ]);
+            btn.addEventListener("click", () => {
+              selectCustomLocation(item, "user-override");
+              closeModal(cityModal);
+            });
+            resultsBox.appendChild(btn);
+          }
+        } catch {
+          resultsBox.innerHTML = "";
+          resultsBox.appendChild(el("div", { class: "status-note", text: "City lookup failed. Please try again." }));
+        }
+      });
+    }
+
+    const resetBtn = document.getElementById("reset-location-btn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        writeStorage(STORAGE_KEYS.location, null);
+        state.isOverride = false;
+        state.activeLocation = state.edgeTelemetry?.location || null;
+        resetBtn.hidden = true;
+        updateEditionHeader();
+        loadLocalizedSections();
+      });
+    }
+
+    const refreshNewsBtn = document.getElementById("refresh-news-btn");
+    if (refreshNewsBtn) {
+      refreshNewsBtn.addEventListener("click", () => loadNews());
+    }
   }
 
-  function selectCustomLocation(cityObj) {
+  function selectCustomLocation(cityObj, sourceType = "user-override") {
     state.isOverride = true;
     state.activeLocation = {
-      city: cityObj.name,
+      city: cityObj.name || cityObj.city,
       region: cityObj.region || "",
       regionCode: cityObj.regionCode || "",
       country: cityObj.country || "US",
       latitude: cityObj.latitude,
       longitude: cityObj.longitude,
-      timezone: cityObj.timezone || "UTC",
-      source: "user-override",
+      timezone: cityObj.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      source: sourceType,
     };
-    document.getElementById("reset-location-btn").hidden = false;
+    writeStorage(STORAGE_KEYS.location, JSON.stringify(state.activeLocation));
+
+    const resetBtn = document.getElementById("reset-location-btn");
+    if (resetBtn) resetBtn.hidden = false;
     if (state.activeLocation.timezone) {
       startClock(state.activeLocation.timezone);
     }
-    document.getElementById("clock-coords").textContent =
-      `${state.activeLocation.latitude.toFixed(2)}°, ${state.activeLocation.longitude.toFixed(2)}°`;
+    const coordsEl = document.getElementById("clock-coords");
+    if (coordsEl) {
+      coordsEl.textContent = `${state.activeLocation.latitude.toFixed(2)}°, ${state.activeLocation.longitude.toFixed(2)}°`;
+    }
     updateEditionHeader();
     loadLocalizedSections();
   }
@@ -987,21 +1132,28 @@
     const loc = state.activeLocation;
     if (!loc) return;
     const place = [loc.city, loc.regionCode || loc.region].filter(Boolean).join(", ");
-    document.getElementById("masthead-location").textContent = place || "Local Edition";
-    document.getElementById("clock-city-kicker").textContent = `${loc.city} Local Time`;
+    const mastheadLoc = document.getElementById("masthead-location");
+    if (mastheadLoc) mastheadLoc.textContent = place || "Local Edition";
+
+    const clockKicker = document.getElementById("clock-city-kicker");
+    if (clockKicker) clockKicker.textContent = `${loc.city} Local Time`;
 
     const sourceLabel =
-      loc.source === "user-override"
-        ? "Custom City Selected"
-        : loc.source === "cloudflare-edge"
-          ? "Detected via Cloudflare Edge"
-          : "Local Dev Default (Naperville, IL)";
-    document.getElementById("masthead-source").textContent = sourceLabel;
+      loc.source === "browser-gps"
+        ? "Precise GPS (saved locally)"
+        : loc.source === "user-override"
+          ? "Saved city"
+          : loc.source === "cloudflare-edge"
+            ? "Approx. via IP"
+            : "Local Default";
+    const sourceEl = document.getElementById("masthead-source");
+    if (sourceEl) sourceEl.textContent = sourceLabel;
   }
 
   /* ---------- Data Fetching ---------- */
 
   async function loadWeather() {
+    if (!document.getElementById("weather-temp")) return;
     try {
       const res = await fetch(`/api/weather${locationQueryString(state.activeLocation)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1014,6 +1166,7 @@
   }
 
   async function loadSports() {
+    if (!document.getElementById("sports-list")) return;
     try {
       const res = await fetch(`/api/sports${locationQueryString(state.activeLocation)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1027,6 +1180,7 @@
   }
 
   async function loadNews() {
+    if (!document.getElementById("news-list")) return;
     try {
       const res = await fetch(`/api/news${locationQueryString(state.activeLocation)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1047,6 +1201,29 @@
     Promise.allSettled([loadWeather(), loadSports(), loadNews()]);
   }
 
+  function restoreSavedLocation() {
+    const raw = readStorage(STORAGE_KEYS.location);
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.city === "string" &&
+        typeof parsed.latitude === "number" &&
+        typeof parsed.longitude === "number"
+      ) {
+        state.isOverride = true;
+        state.activeLocation = parsed;
+        const resetBtn = document.getElementById("reset-location-btn");
+        if (resetBtn) resetBtn.hidden = false;
+        return true;
+      }
+    } catch {
+      // Ignore malformed stored value
+    }
+    return false;
+  }
+
   async function bootstrap() {
     initThemeAndUnits();
     initModals();
@@ -1055,21 +1232,29 @@
     const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     startClock(browserTz);
 
+    const hasSavedLocation = restoreSavedLocation();
+
     try {
       const res = await fetch("/api/telemetry");
       if (res.ok) {
         const edgeData = await res.json();
         state.edgeTelemetry = edgeData;
-        state.activeLocation = edgeData.location;
+        if (!hasSavedLocation) {
+          state.activeLocation = edgeData.location;
+        }
 
-        document.getElementById("utility-edge-node").textContent = `EDGE: ${edgeData.network.colo}`;
-        document.getElementById("utility-protocol").textContent = `${edgeData.network.httpProtocol} · ${edgeData.network.tlsVersion}`;
+        const edgeNode = document.getElementById("utility-edge-node");
+        const proto = document.getElementById("utility-protocol");
+        if (edgeNode) edgeNode.textContent = `EDGE: ${edgeData.network.colo}`;
+        if (proto) proto.textContent = `${edgeData.network.httpProtocol} · ${edgeData.network.tlsVersion}`;
         updateEditionHeader();
         populateTelemetryPanels(edgeData);
       } else {
+        if (hasSavedLocation) updateEditionHeader();
         populateTelemetryPanels(null);
       }
     } catch {
+      if (hasSavedLocation) updateEditionHeader();
       populateTelemetryPanels(null);
     }
 

@@ -68,22 +68,41 @@ describe("Remlap Labs Worker", () => {
     expect(denver.distanceMiles).toBe(0);
   });
 
-  it("parses and deduplicates Top 5 local news items from RSS XML", () => {
+  it("serves projects page with active domains and excludes hereitestify", async () => {
+    const res = await SELF.fetch("https://remlaplabs.com/projects");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("napervillenugget.com");
+    expect(html).toContain("ogden59.napervillenugget.com");
+    expect(html).toContain("djiceyslidesgroove.napervillenugget.com");
+    expect(html).toContain("multimodaltrack.com");
+    expect(html).toContain("kingstonexpress.multimodaltrack.com");
+    expect(html.toLowerCase()).not.toContain("hereitestify");
+  });
+
+  it("validates /api/reverse-geocode coordinates", async () => {
+    const bad = await SELF.fetch("https://remlaplabs.com/api/reverse-geocode?lat=abc&lon=10");
+    expect(bad.status).toBe(400);
+  });
+
+  it("parses and deduplicates Top 5 local news items from Bing and Google RSS XML", () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-      <rss version="2.0"><channel>
-        <item><title>Story One &amp; Updates - Local Times</title><link>https://example.com/1</link><pubDate>Thu, 17 Dec 2026 18:00:00 GMT</pubDate><source>Local Times</source></item>
-        <item><title>Story One &amp; Updates - Duplicate</title><link>https://example.com/1b</link></item>
-        <item><title>Story Two - Daily Herald</title><link>https://example.com/2</link></item>
-        <item><title>Story Three - City Desk</title><link>https://example.com/3</link></item>
-        <item><title>Story Four - Patch</title><link>https://example.com/4</link></item>
-        <item><title>Story Five - Tribune</title><link>https://example.com/5</link></item>
-        <item><title>Story Six Should Be Omitted - Tribune</title><link>https://example.com/6</link></item>
+      <rss version="2.0" xmlns:News="https://www.bing.com/news"><channel>
+        <item><title>Naperville, Illinois</title><link>https://example.com/stub</link></item>
+        <item><title>Story One &amp; Major Local Update</title><link>http://www.bing.com/news/apiclick.aspx?url=https%3A%2F%2Flocalpaper.com%2Farticle-1</link><pubDate>Thu, 17 Dec 2026 18:00:00 GMT</pubDate><News:Source>ABC7 Chicago on MSN</News:Source></item>
+        <item><title>Story One &amp; Major Local Update - Duplicate</title><link>https://example.com/1b</link></item>
+        <item><title>Story Two Covering City Council Vote - Daily Herald</title><link>https://example.com/2</link></item>
+        <item><title>Story Three Covering Local Transit - City Desk</title><link>https://example.com/3</link></item>
+        <item><title>Story Four Covering Community Event - Patch</title><link>https://example.com/4</link></item>
+        <item><title>Story Five Covering Winter Weather - Tribune</title><link>https://example.com/5</link></item>
+        <item><title>Story Six Should Be Omitted From List - Tribune</title><link>https://example.com/6</link></item>
       </channel></rss>`;
-    const items = parseRssItems(xml, 5);
+    const items = parseRssItems(xml, 5, "Naperville, Illinois");
     expect(items).toHaveLength(5);
-    expect(items[0].title).toBe("Story One & Updates");
-    expect(items[0].source).toBe("Local Times");
-    expect(items[4].title).toBe("Story Five");
+    expect(items[0].title).toBe("Story One & Major Local Update");
+    expect(items[0].source).toBe("ABC7 Chicago");
+    expect(items[0].link).toBe("https://localpaper.com/article-1");
+    expect(items[4].title).toBe("Story Five Covering Winter Weather");
   });
 
   it("maps WMO weather codes and shapes Open-Meteo responses", async () => {
