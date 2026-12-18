@@ -288,6 +288,7 @@ describe("Remlap Labs Worker", () => {
     const radioRes = await SELF.fetch("https://remlaplabs.com/radio");
     const radioHtml = await radioRes.text();
     expect(radioHtml).toContain("radio-manifest.json");
+    expect(radioHtml).toContain("Radio Friendly Channel Shifter");
     expect(radioHtml).toContain("My Playlists");
     expect(radioHtml).toContain("Local Dial");
   });

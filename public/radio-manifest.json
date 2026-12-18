@@ -1,7 +1,7 @@
 {
-  "name": "Remlap Radio — Worldwide Hi-Fi Streamer",
-  "short_name": "Remlap Radio",
-  "description": "Worldwide live internet radio player with auto-healing streaming, local station dial, and custom station playlists.",
+  "name": "Radio Friendly Channel Shifter",
+  "short_name": "Channel Shifter",
+  "description": "Radio Friendly Channel Shifter — worldwide live internet radio player with auto-healing streaming, local station dial, and custom station playlists.",
   "start_url": "/radio",
   "scope": "/",
   "display": "standalone",

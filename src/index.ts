@@ -106,8 +106,9 @@ async function handleApiRoute(
 
   if (pathname === "/api/radio/local") {
     const location = resolveLocation(request, url);
-    const limitParam = Number(url.searchParams.get("limit"));
-    const limit = Number.isFinite(limitParam) ? limitParam : 36;
+    const rawLimit = url.searchParams.get("limit");
+    const parsedLimit = rawLimit !== null && rawLimit.trim() !== "" ? Number(rawLimit) : NaN;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 60;
     const data = await fetchLocalRadioStations(location, ctx, limit);
     return jsonResponse(data, 200, { "Cache-Control": "public, max-age=300" });
   }
@@ -130,8 +131,10 @@ async function handleApiRoute(
       orderParam === "clicktrend"
         ? orderParam
         : undefined;
-    const limitParam = Number(url.searchParams.get("limit"));
-    const offsetParam = Number(url.searchParams.get("offset"));
+    const rawLimit = url.searchParams.get("limit");
+    const parsedLimit = rawLimit !== null && rawLimit.trim() !== "" ? Number(rawLimit) : NaN;
+    const rawOffset = url.searchParams.get("offset");
+    const parsedOffset = rawOffset !== null && rawOffset.trim() !== "" ? Number(rawOffset) : NaN;
 
     const data = await searchRadioStations(
       {
@@ -141,8 +144,8 @@ async function handleApiRoute(
         language,
         mode,
         order,
-        limit: Number.isFinite(limitParam) ? limitParam : 36,
-        offset: Number.isFinite(offsetParam) ? offsetParam : 0,
+        limit: Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 36,
+        offset: Number.isFinite(parsedOffset) && parsedOffset >= 0 ? parsedOffset : 0,
       },
       ctx
     );

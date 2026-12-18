@@ -1,3 +1,4 @@
+import { findNearestMarket } from "../markets";
 import type {
   GeoLocation,
   RadioNowPlaying,
@@ -247,19 +248,68 @@ async function fetchRadioBrowserJson(
 
 /* ---------- Public Directory Operations ---------- */
 
+function extractMetroCity(location: GeoLocation): string | null {
+  if (location.country.trim().toUpperCase() !== "US" && location.country.trim().toUpperCase() !== "CA") {
+    return null;
+  }
+  const nearest = findNearestMarket(location.latitude, location.longitude);
+  if (nearest.distanceMiles > 75) return null;
+  // Turn "Chicago Metro" -> "Chicago", "Dallas–Fort Worth" -> "Dallas", "Tampa Bay" -> "Tampa"
+  const raw = nearest.market.name
+    .split(/\s*[/–-]\s*/)[0]
+    .replace(/\s+(Metro|Area|Bay)$/i, "")
+    .trim();
+  return raw.length >= 3 ? raw : null;
+}
+
+function looksLikeTerrestrialBroadcast(st: RadioStation): boolean {
+  const name = st.name;
+  // Frequency patterns (e.g. 91.5, 103.5, 670, 720, 1000) or FM/AM or US/CA call signs (WBEZ, WSCR, KEXP, WGN)
+  if (/\b\d{2,3}\.\d\b/.test(name)) return true;
+  if (/\b(FM|AM|HD[1-4]|NPR|BBC|CBC|PBS)\b/i.test(name)) return true;
+  if (/\b[WK][A-Z]{2,3}(?:-[FA]M)?\b/.test(name)) return true;
+  if (st.tags.some((t) => t === "npr" || t === "public radio" || t === "local radio" || t === "local news")) {
+    return true;
+  }
+  return false;
+}
+
+function stationDedupeSignature(st: RadioStation): string {
+  // Collapse multiple bitrate/format mirrors of the same broadcast station (e.g., "WFMT 98.7 (MP3)" vs "(AAC)")
+  const callMatch = st.name.match(/\b([WK][A-Z]{2,3})(?:-[FA]M)?\b/);
+  const freqMatch = st.name.match(/\b(\d{2,3}\.\d|\d{3,4}\s*(?:AM|FM))\b/i);
+  if (callMatch && freqMatch) {
+    return `cf:${callMatch[1].toUpperCase()}:${freqMatch[1].replace(/\s+/g, "").toUpperCase()}`;
+  }
+  const simplified = st.name
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\b(mp3|aac|aac\+|hls|stream|live|hd\d?|64|96|128|192|256|320|kbps)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return simplified.length >= 4 ? `nm:${simplified}` : `id:${st.id}`;
+}
+
 export async function fetchLocalRadioStations(
   location: GeoLocation,
   ctx: ExecutionContext,
-  limit = 36,
+  limit = 60,
   fetchFn: typeof fetch = fetch
 ): Promise<RadioSearchResponse> {
-  const safeLimit = Math.max(8, Math.min(60, limit));
+  const safeLimit = Math.max(12, Math.min(100, limit));
+  const cc = location.country.trim().toUpperCase();
+  const state = location.region.trim();
+  const city = location.city.trim();
+  const metroCity = extractMetroCity(location);
+  const metroDiffers =
+    Boolean(metroCity) && metroCity!.toLowerCase() !== city.toLowerCase();
+
   const locationLabel = [location.city, location.regionCode || location.region || location.country]
     .filter(Boolean)
     .join(", ");
 
-  const cacheKeyUrl = `https://cache.remlaplabs.internal/radio/local/v1/${encodeURIComponent(
-    `${location.country}:${location.region}:${location.city}:${location.latitude.toFixed(2)}:${location.longitude.toFixed(2)}:${safeLimit}`
+  const cacheKeyUrl = `https://cache.remlaplabs.internal/radio/local/v2/${encodeURIComponent(
+    `${cc}:${state}:${city}:${metroCity ?? ""}:${location.latitude.toFixed(2)}:${location.longitude.toFixed(2)}:${safeLimit}`
   )}`;
   const cacheKey = new Request(cacheKeyUrl);
   const cache = caches.default;
@@ -270,48 +320,90 @@ export async function fetchLocalRadioStations(
   }
 
   const queries: string[] = [];
-  const cc = location.country.trim().toUpperCase();
-  const state = location.region.trim();
-  const city = location.city.trim();
 
+  // 1. State / region stations ordered by both recent clicks AND all-time votes (captures iconic stations)
   if (cc && state) {
-    const p = new URLSearchParams({
+    const byClicks = new URLSearchParams({
       countrycode: cc,
       state,
       hidebroken: "true",
       order: "clickcount",
       reverse: "true",
-      limit: "60",
+      limit: "100",
     });
-    queries.push(`/json/stations/search?${p.toString()}`);
-  }
+    queries.push(`/json/stations/search?${byClicks.toString()}`);
 
-  if (city && city.length >= 2) {
-    const p = new URLSearchParams({
-      name: city,
-      hidebroken: "true",
-      order: "clickcount",
-      reverse: "true",
-      limit: "24",
-    });
-    if (cc) p.set("countrycode", cc);
-    queries.push(`/json/stations/search?${p.toString()}`);
-  }
-
-  // Always include country top fallback when state is empty or non-US small regions
-  if (cc && (!state || queries.length < 2)) {
-    const p = new URLSearchParams({
+    const byVotes = new URLSearchParams({
       countrycode: cc,
+      state,
+      hidebroken: "true",
+      order: "votes",
+      reverse: "true",
+      limit: "100",
+    });
+    queries.push(`/json/stations/search?${byVotes.toString()}`);
+  }
+
+  // 2. Exact city matches by station name and tag
+  if (city && city.length >= 2) {
+    const byName = new URLSearchParams({
+      name: city,
       hidebroken: "true",
       order: "clickcount",
       reverse: "true",
       limit: "40",
     });
-    queries.push(`/json/stations/search?${p.toString()}`);
+    if (cc) byName.set("countrycode", cc);
+    queries.push(`/json/stations/search?${byName.toString()}`);
+
+    const byTag = new URLSearchParams({
+      tag: city.toLowerCase(),
+      hidebroken: "true",
+      order: "votes",
+      reverse: "true",
+      limit: "40",
+    });
+    if (cc) byTag.set("countrycode", cc);
+    queries.push(`/json/stations/search?${byTag.toString()}`);
+  }
+
+  // 3. Nearby major metro matches (e.g., Naperville -> Chicago, Plano -> Dallas)
+  if (metroDiffers && metroCity) {
+    const metroByName = new URLSearchParams({
+      name: metroCity,
+      hidebroken: "true",
+      order: "clickcount",
+      reverse: "true",
+      limit: "50",
+    });
+    if (cc) metroByName.set("countrycode", cc);
+    queries.push(`/json/stations/search?${metroByName.toString()}`);
+
+    const metroByTag = new URLSearchParams({
+      tag: metroCity.toLowerCase(),
+      hidebroken: "true",
+      order: "votes",
+      reverse: "true",
+      limit: "50",
+    });
+    if (cc) metroByTag.set("countrycode", cc);
+    queries.push(`/json/stations/search?${metroByTag.toString()}`);
+  }
+
+  // 4. Country fallback when state/region is unavailable (e.g., Singapore, some international cities)
+  if (cc && (!state || queries.length < 2)) {
+    const byCountry = new URLSearchParams({
+      countrycode: cc,
+      hidebroken: "true",
+      order: "clickcount",
+      reverse: "true",
+      limit: "60",
+    });
+    queries.push(`/json/stations/search?${byCountry.toString()}`);
   }
 
   if (queries.length === 0) {
-    queries.push("/json/stations/topclick/40?hidebroken=true");
+    queries.push("/json/stations/topclick/60?hidebroken=true");
   }
 
   const settled = await Promise.allSettled(
@@ -325,15 +417,15 @@ export async function fetchLocalRadioStations(
     }
   }
 
-  // If state + city yielded very few results, fall back to country top stations
-  if (rawAll.length < 12 && cc) {
+  // If sparse, fall back to country top stations
+  if (rawAll.length < 20 && cc) {
     try {
       const fallbackParams = new URLSearchParams({
         countrycode: cc,
         hidebroken: "true",
         order: "clickcount",
         reverse: "true",
-        limit: "45",
+        limit: "60",
       });
       const fallbackRows = await fetchRadioBrowserJson(
         `/json/stations/search?${fallbackParams.toString()}`,
@@ -346,6 +438,7 @@ export async function fetchLocalRadioStations(
   }
 
   const cityLower = city.toLowerCase();
+  const metroLower = metroCity ? metroCity.toLowerCase() : "";
   const stateLower = state.toLowerCase();
   const refLoc = { latitude: location.latitude, longitude: location.longitude };
 
@@ -356,34 +449,46 @@ export async function fetchLocalRadioStations(
       .filter((st): st is RadioStation => st !== null)
   );
 
-  // Rank stations: very close geo distance & city match first, then state match + popularity + HTTPS bonus
-  normalized.sort((a, b) => {
-    const score = (st: RadioStation): number => {
-      let s = Math.log10(Math.max(10, st.clickCount + st.votes * 2)) * 18;
-      if (st.isHttps) s += 10;
-      if (st.bitrate >= 96) s += 5;
-      if (st.favicon) s += 3;
+  const scoreStation = (st: RadioStation): number => {
+    let s = Math.log10(Math.max(10, st.clickCount * 8 + st.votes * 2)) * 22;
+    if (st.isHttps) s += 6;
+    if (st.bitrate >= 96) s += 5;
+    if (st.favicon) s += 3;
+    if (looksLikeTerrestrialBroadcast(st)) s += 18;
 
-      const haystack = `${st.name} ${st.state} ${st.tags.join(" ")}`.toLowerCase();
-      if (cityLower && haystack.includes(cityLower)) s += 45;
-      if (stateLower && st.state.toLowerCase().includes(stateLower)) s += 20;
+    const haystack = `${st.name} ${st.state} ${st.tags.join(" ")}`.toLowerCase();
+    if (cityLower && haystack.includes(cityLower)) s += 42;
+    else if (metroLower && haystack.includes(metroLower)) s += 34;
 
-      if (st.distanceMiles !== null) {
-        if (st.distanceMiles <= 30) s += 70;
-        else if (st.distanceMiles <= 75) s += 45;
-        else if (st.distanceMiles <= 160) s += 20;
-        else if (st.distanceMiles > 500) s -= 25;
-      }
-      return s;
-    };
-    return score(b) - score(a);
-  });
+    if (stateLower && st.state.toLowerCase().includes(stateLower)) s += 14;
+
+    // Gentle distance boost so geo-tagged internet streams don't bury iconic FM/AM stations lacking geo_lat
+    if (st.distanceMiles !== null) {
+      if (st.distanceMiles <= 35) s += 24;
+      else if (st.distanceMiles <= 80) s += 14;
+      else if (st.distanceMiles <= 160) s += 4;
+      else if (st.distanceMiles > 250) s -= 26;
+    }
+    return s;
+  };
+
+  normalized.sort((a, b) => scoreStation(b) - scoreStation(a));
+
+  // Collapse near-duplicate mirrors of the same broadcast station, keeping the highest-ranked version
+  const seenSignatures = new Set<string>();
+  const diverseStations: RadioStation[] = [];
+  for (const st of normalized) {
+    const sig = stationDedupeSignature(st);
+    if (seenSignatures.has(sig)) continue;
+    seenSignatures.add(sig);
+    diverseStations.push(st);
+  }
 
   const payload: RadioSearchResponse = {
-    stations: normalized.slice(0, safeLimit),
+    stations: diverseStations.slice(0, safeLimit),
     query: locationLabel,
     mode: "local",
-    locationLabel,
+    locationLabel: metroDiffers ? `${locationLabel} (${metroCity} Area)` : locationLabel,
     fetchedAt: new Date().toISOString(),
   };
 

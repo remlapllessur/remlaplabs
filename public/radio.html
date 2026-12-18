@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Radio Player — Remlap Labs</title>
-  <meta name="description" content="Worldwide live internet radio player with auto-healing streaming, local station dial, custom station playlists, and live Now Playing track titles.">
+  <title>Radio Friendly Channel Shifter — Remlap Labs</title>
+  <meta name="description" content="Radio Friendly Channel Shifter — worldwide live internet radio player with auto-healing streaming, local station dial, custom station playlists, and live Now Playing track titles.">
   <meta name="theme-color" content="#b83d1b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Remlap Radio">
+  <meta name="apple-mobile-web-app-title" content="Channel Shifter">
   <link rel="manifest" href="/radio-manifest.json">
   <link rel="icon" type="image/svg+xml" href="/radio-icon.svg">
   <link rel="apple-touch-icon" href="/radio-icon.svg">
@@ -85,7 +85,21 @@
 
     <main id="top">
       <!-- Hi-Fi Radio Deck -->
-      <section class="radio-deck" id="radio-deck" aria-label="Live radio player controls">
+      <section class="radio-deck" id="radio-deck" aria-label="Radio Friendly Channel Shifter live controls">
+        <div class="deck-brand-bar">
+          <div class="deck-brand-lockup">
+            <svg class="deck-brand-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
+              <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+              <circle cx="12" cy="12" r="2" fill="currentColor"/>
+              <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+              <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>
+            </svg>
+            <span class="deck-brand-title">Radio Friendly Channel Shifter</span>
+          </div>
+          <span class="deck-brand-model">HI-FI TUNER · RFCS-01</span>
+        </div>
+
         <div class="deck-grid">
           <!-- Left: Artwork + Live Tuner Readout -->
           <div class="deck-now-playing">
@@ -330,6 +344,17 @@
               <div class="city-results" id="radio-location-results"></div>
 
               <div class="quick-cities-strip" id="radio-quick-cities" aria-label="Quick local cities"></div>
+
+              <div class="local-filter-row">
+                <label for="local-filter-input" class="sr-only">Filter local stations</label>
+                <input
+                  type="search"
+                  id="local-filter-input"
+                  class="text-input local-filter-input"
+                  placeholder="Filter these local stations by name, call sign, or format (e.g., WSCR, WBEZ, sports, jazz)…"
+                  autocomplete="off"
+                >
+              </div>
             </div>
 
             <div class="station-grid" id="local-station-grid" aria-live="polite">

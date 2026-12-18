@@ -413,7 +413,7 @@
       const np = state.nowPlaying;
       const title = np?.track || np?.streamTitle || st.name;
       const artist = np?.artist || (np?.streamTitle ? st.name : formatStationLocation(st));
-      const album = np?.streamTitle ? st.name : "Remlap Radio";
+      const album = np?.streamTitle ? st.name : "Radio Friendly Channel Shifter";
 
       const artwork = st.favicon
         ? [{ src: st.favicon, sizes: "256x256" }]
@@ -1015,7 +1015,7 @@
       trackText.textContent =
         "Choose a local station below, search 45,000+ worldwide broadcasters, or hit Play.";
       if (miniTrack) miniTrack.textContent = "Standby";
-      document.title = "Radio Player — Remlap Labs";
+      document.title = "Radio Friendly Channel Shifter — Remlap Labs";
       return;
     }
 
@@ -1024,7 +1024,7 @@
       trackLabel.textContent = "NOW PLAYING";
       trackText.textContent = np.streamTitle;
       if (miniTrack) miniTrack.textContent = np.streamTitle;
-      document.title = `${np.streamTitle} · ${st.name} — Remlap Radio`;
+      document.title = `${np.streamTitle} · ${st.name} — Radio Friendly Channel Shifter`;
     } else {
       trackLabel.textContent = state.playbackState === "playing" ? "LIVE BROADCAST" : "STATION";
       const fallbackInfo = [
@@ -1043,8 +1043,8 @@
       }
       document.title =
         state.playbackState === "playing"
-          ? `▶ ${st.name} — Remlap Radio`
-          : "Radio Player — Remlap Labs";
+          ? `▶ ${st.name} — Radio Friendly Channel Shifter`
+          : "Radio Friendly Channel Shifter — Remlap Labs";
     }
   }
 
@@ -1463,28 +1463,54 @@
     if (heading) heading.textContent = `Local Stations · ${place}`;
   }
 
+  function renderFilteredLocalStations() {
+    const filterInput = document.getElementById("local-filter-input");
+    const countEl = document.getElementById("explorer-status-count");
+    const term = (filterInput ? filterInput.value : "").trim().toLowerCase();
+
+    const filtered = term
+      ? state.localStations.filter((st) => {
+          const hay = `${st.name} ${st.state} ${st.country} ${(st.tags || []).join(" ")}`.toLowerCase();
+          return hay.includes(term);
+        })
+      : state.localStations;
+
+    renderStationGrid(
+      "local-station-grid",
+      filtered,
+      term
+        ? `No local stations match "${filterInput.value.trim()}". Try clearing the filter or searching Explore All Stations.`
+        : "No local stations found for this area. Try searching a nearby major city or browsing the Global Directory."
+    );
+
+    if (state.activeExplorerTab === "local" && countEl) {
+      countEl.textContent = term
+        ? `${filtered.length} of ${state.localStations.length} local stations`
+        : `${state.localStations.length} local stations`;
+    }
+  }
+
   async function loadLocalStations() {
     const grid = document.getElementById("local-station-grid");
-    const countEl = document.getElementById("explorer-status-count");
+    const heading = document.getElementById("local-dial-heading");
+    const filterInput = document.getElementById("local-filter-input");
+    if (filterInput) filterInput.value = "";
     if (grid) {
       grid.innerHTML = "";
       grid.appendChild(el("div", { class: "status-note", text: "Scanning local airwaves…" }));
     }
 
     try {
-      const qs = state.isLocationOverride ? locationQueryString(state.location) : "";
+      const baseQs = state.isLocationOverride ? locationQueryString(state.location) : "";
+      const qs = baseQs ? `${baseQs}&limit=60` : "?limit=60";
       const res = await fetch(`/api/radio/local${qs}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.localStations = Array.isArray(data.stations) ? data.stations : [];
-      renderStationGrid(
-        "local-station-grid",
-        state.localStations,
-        "No local stations found for this area. Try searching a nearby major city or browsing the Global Directory."
-      );
-      if (state.activeExplorerTab === "local" && countEl) {
-        countEl.textContent = `${state.localStations.length} local stations`;
+      if (heading && data.locationLabel) {
+        heading.textContent = `Local Stations · ${data.locationLabel}`;
       }
+      renderFilteredLocalStations();
       updateUpNextLine();
 
       // If no station is loaded yet, preload the first playlist or local station onto the deck (paused)
@@ -2040,6 +2066,9 @@
       e.preventDefault();
       const input = document.getElementById("radio-location-input");
       if (input) searchLocalLocation(input.value);
+    });
+    document.getElementById("local-filter-input")?.addEventListener("input", () => {
+      renderFilteredLocalStations();
     });
 
     const quickCitiesEl = document.getElementById("radio-quick-cities");
