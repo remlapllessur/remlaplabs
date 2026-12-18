@@ -1,6 +1,14 @@
 import { reverseGeocode, searchCities } from "./services/geocode";
 import { buildEdgeTelemetry, resolveLocation } from "./services/location";
 import { fetchLocalNews } from "./services/news";
+import {
+  fetchIcyNowPlaying,
+  fetchLocalRadioStations,
+  relayRadioStream,
+  resolveCustomStream,
+  searchRadioStations,
+  validateExternalStreamUrl,
+} from "./services/radio";
 import { fetchSportsForLocation } from "./services/sports";
 import { fetchWeatherForLocation } from "./services/weather";
 
@@ -94,6 +102,89 @@ async function handleApiRoute(
     }
     const result = await reverseGeocode(lat, lon);
     return jsonResponse({ result }, 200, { "Cache-Control": "public, max-age=3600" });
+  }
+
+  if (pathname === "/api/radio/local") {
+    const location = resolveLocation(request, url);
+    const limitParam = Number(url.searchParams.get("limit"));
+    const limit = Number.isFinite(limitParam) ? limitParam : 36;
+    const data = await fetchLocalRadioStations(location, ctx, limit);
+    return jsonResponse(data, 200, { "Cache-Control": "public, max-age=300" });
+  }
+
+  if (pathname === "/api/radio/search") {
+    const q = url.searchParams.get("q") ?? "";
+    const tag = url.searchParams.get("tag") ?? "";
+    const country = url.searchParams.get("country") ?? "";
+    const language = url.searchParams.get("language") ?? "";
+    const modeParam = url.searchParams.get("mode");
+    const mode =
+      modeParam === "top" || modeParam === "trending" || modeParam === "tag" || modeParam === "search"
+        ? modeParam
+        : undefined;
+    const orderParam = url.searchParams.get("order");
+    const order =
+      orderParam === "clickcount" ||
+      orderParam === "votes" ||
+      orderParam === "bitrate" ||
+      orderParam === "clicktrend"
+        ? orderParam
+        : undefined;
+    const limitParam = Number(url.searchParams.get("limit"));
+    const offsetParam = Number(url.searchParams.get("offset"));
+
+    const data = await searchRadioStations(
+      {
+        query: q,
+        tag,
+        country,
+        language,
+        mode,
+        order,
+        limit: Number.isFinite(limitParam) ? limitParam : 36,
+        offset: Number.isFinite(offsetParam) ? offsetParam : 0,
+      },
+      ctx
+    );
+    return jsonResponse(data, 200, { "Cache-Control": "public, max-age=180" });
+  }
+
+  if (pathname === "/api/radio/now-playing") {
+    const rawUrl = url.searchParams.get("url") ?? "";
+    const validated = validateExternalStreamUrl(rawUrl);
+    if (!validated) {
+      return jsonResponse({ error: "A valid public http(s) stream url is required" }, 400);
+    }
+    const nowPlaying = await fetchIcyNowPlaying(validated);
+    return jsonResponse(nowPlaying, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (pathname === "/api/radio/resolve") {
+    const rawUrl = url.searchParams.get("url") ?? "";
+    const validated = validateExternalStreamUrl(rawUrl);
+    if (!validated) {
+      return jsonResponse({ error: "A valid public http(s) stream url is required" }, 400);
+    }
+    const resolved = await resolveCustomStream(validated);
+    return jsonResponse(resolved, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (pathname === "/api/radio/stream") {
+    const rawUrl = url.searchParams.get("url") ?? "";
+    const validated = validateExternalStreamUrl(rawUrl);
+    if (!validated) {
+      return jsonResponse({ error: "A valid public http(s) stream url is required" }, 400);
+    }
+    const relayed = await relayRadioStream(validated);
+    const headers = new Headers(relayed.headers);
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+      headers.set(key, value);
+    }
+    return new Response(relayed.body, {
+      status: relayed.status,
+      statusText: relayed.statusText,
+      headers,
+    });
   }
 
   return jsonResponse({ error: "Not found", path: pathname }, 404);

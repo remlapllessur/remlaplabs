@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Radio Player — Remlap Labs</title>
+  <meta name="description" content="Worldwide live internet radio player with auto-healing streaming, local station dial, custom station playlists, and live Now Playing track titles.">
+  <meta name="theme-color" content="#b83d1b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Remlap Radio">
+  <link rel="manifest" href="/radio-manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/radio-icon.svg">
+  <link rel="apple-touch-icon" href="/radio-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/radio.css">
+</head>
+<body class="radio-page">
+  <div class="page-shell radio-page-shell">
+    <!-- Top Utility Bar -->
+    <div class="utility-bar" role="region" aria-label="Radio deck status and controls">
+      <div class="utility-meta">
+        <span>REMLAP LABS · RADIO DECK</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-edge-node">EDGE: CLOUDFLARE</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-protocol">AUTO-HEAL STREAMER</span>
+      </div>
+      <div class="utility-controls">
+        <button type="button" class="chip-btn" id="open-custom-url-btn" aria-haspopup="dialog">+ Custom URL</button>
+        <button type="button" class="chip-btn" id="open-share-btn" aria-haspopup="dialog">Share / Sync</button>
+        <button type="button" class="chip-btn" id="theme-toggle-btn" aria-label="Switch color theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <a href="/" class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 5L5 15.5L24 26L43 15.5L24 5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M5 24.5L24 35L43 24.5" stroke="#b83d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 33.5L24 44L43 33.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          </svg>
+          <h1 class="brand-title">Remlap Labs</h1>
+        </a>
+        <div class="masthead-edition">
+          <div class="edition-location-line">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <strong id="radio-masthead-location">Locating local dial…</strong>
+          </div>
+          <div class="edition-source-row">
+            <span id="radio-masthead-source">45,000+ global stations · Live edge</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/" class="nav-link">Front Page</a></li>
+          <li><a href="/radio" class="nav-link is-active" aria-current="page">Radio Player</a></li>
+          <li><a href="/projects" class="nav-link">Projects</a></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="gallery">Photo Gallery <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="comments">Comments <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="about">About <span class="nav-soon-tag">Soon</span></button></li>
+        </ul>
+      </nav>
+    </header>
+
+    <!-- Incoming Shared Playlist Banner -->
+    <div class="shared-import-banner" id="shared-import-banner" hidden role="status">
+      <div class="shared-import-copy">
+        <strong id="shared-import-title">Shared playlist ready to import</strong>
+        <span id="shared-import-meta"></span>
+      </div>
+      <div class="shared-import-actions">
+        <button type="button" class="primary-btn" id="shared-import-accept">Import Playlist</button>
+        <button type="button" class="chip-btn" id="shared-import-dismiss">Dismiss</button>
+      </div>
+    </div>
+
+    <main id="top">
+      <!-- Hi-Fi Radio Deck -->
+      <section class="radio-deck" id="radio-deck" aria-label="Live radio player controls">
+        <div class="deck-grid">
+          <!-- Left: Artwork + Live Tuner Readout -->
+          <div class="deck-now-playing">
+            <div class="deck-art-wrap" id="deck-art-wrap">
+              <div class="deck-art-fallback" id="deck-art-fallback" aria-hidden="true">FM</div>
+              <img class="deck-art-img" id="deck-art-img" alt="" hidden>
+              <span class="deck-air-dot" id="deck-air-dot" aria-hidden="true"></span>
+            </div>
+
+            <div class="deck-readout">
+              <div class="deck-badges">
+                <span class="signal-pill" id="deck-status-pill" data-state="idle">STANDBY</span>
+                <span class="tech-pill" id="deck-tech-pill">READY TO TUNE</span>
+                <span class="tech-pill tech-pill--muted" id="deck-position-pill" hidden>0 / 0</span>
+              </div>
+
+              <h2 class="deck-station-name" id="deck-station-name">Pick a station to tune in</h2>
+
+              <div class="deck-track-line" id="deck-track-line">
+                <span class="deck-track-label" id="deck-track-label">NOW PLAYING</span>
+                <span class="deck-track-text" id="deck-track-text">Choose a local station below, search 45,000+ worldwide broadcasters, or hit Play.</span>
+              </div>
+
+              <div class="deck-submeta">
+                <span id="deck-station-meta">Local &amp; global streams · Zero backward skips</span>
+                <span class="deck-uptime" id="deck-uptime" hidden>00:00</span>
+                <button type="button" class="inline-action-link" id="deck-resync-btn" hidden title="Snap cleanly to live edge">Resync Live</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Signal Meter + Transport + Volume/Sleep -->
+          <div class="deck-controls-column">
+            <!-- Tactile Signal Level Meter -->
+            <div class="signal-meter-shell" aria-hidden="true">
+              <div class="signal-meter-head">
+                <span class="signal-meter-label">STEREO SIGNAL</span>
+                <span class="signal-meter-health" id="signal-health-label">AUTO-HEAL READY</span>
+              </div>
+              <div class="vu-bars" id="vu-bars">
+                <span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span>
+                <span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span>
+                <span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span>
+                <span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span>
+                <span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span>
+                <span class="vu-bar"></span><span class="vu-bar"></span><span class="vu-bar"></span>
+              </div>
+            </div>
+
+            <!-- Main Transport Buttons -->
+            <div class="transport-row">
+              <button type="button" class="transport-btn transport-btn--skip" id="btn-prev" aria-label="Previous station" title="Previous station (Left Arrow)">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.4v14H6V5zm3.6 7L19 5.5v13L9.6 12z"/></svg>
+                <span class="transport-btn-label">Prev</span>
+              </button>
+
+              <button type="button" class="transport-btn transport-btn--play" id="btn-play" aria-label="Play or pause radio" title="Play / Pause (Space)">
+                <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 5.2v13.6L19 12 7.5 5.2z"/></svg>
+                <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 5h4v14h-4V5zm7 0h4v14h-4V5z"/></svg>
+                <span class="icon-spinner" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="transport-btn transport-btn--skip" id="btn-next" aria-label="Next station" title="Next station (Right Arrow)">
+                <span class="transport-btn-label">Next</span>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.6 5H18v14h-2.4V5zM5 18.5v-13L14.4 12 5 18.5z"/></svg>
+              </button>
+
+              <button type="button" class="transport-btn transport-btn--save" id="btn-save-current" aria-label="Save current station to playlist" title="Add or remove from active playlist" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20.5 4.8 13.7a4.8 4.8 0 0 1 6.8-6.8L12 7.3l.4-.4a4.8 4.8 0 0 1 6.8 6.8L12 20.5Z"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Volume & Sleep Timer Strip -->
+            <div class="deck-utility-strip">
+              <div class="volume-control">
+                <button type="button" class="icon-chip-btn" id="btn-mute" aria-label="Mute or unmute" title="Mute (M)">
+                  <svg class="icon-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+                    <path d="M19 5a9.5 9.5 0 0 1 0 14"/>
+                  </svg>
+                  <svg class="icon-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <line x1="22" y1="9" x2="16" y2="15"/>
+                    <line x1="16" y1="9" x2="22" y2="15"/>
+                  </svg>
+                </button>
+                <label for="volume-slider" class="sr-only">Volume</label>
+                <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="85">
+              </div>
+
+              <div class="sleep-control">
+                <label for="sleep-timer-select" class="sr-only">Sleep timer</label>
+                <select id="sleep-timer-select" class="compact-select" aria-label="Sleep timer">
+                  <option value="0">Sleep: Off</option>
+                  <option value="15">Sleep: 15m</option>
+                  <option value="30">Sleep: 30m</option>
+                  <option value="45">Sleep: 45m</option>
+                  <option value="60">Sleep: 60m</option>
+                </select>
+                <span class="sleep-countdown" id="sleep-countdown" hidden></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Up Next / Stream Alert Bar -->
+        <div class="deck-footer-bar">
+          <div class="deck-up-next" id="deck-up-next">
+            <span class="up-next-kicker">CYCLE QUEUE</span>
+            <span id="deck-up-next-text">Add stations to your playlist to cycle with Prev &amp; Next.</span>
+          </div>
+          <div class="deck-shortcuts" aria-hidden="true">
+            <span><kbd>Space</kbd> Play</span>
+            <span><kbd>←</kbd><kbd>→</kbd> Prev/Next</span>
+            <span><kbd>M</kbd> Mute</span>
+          </div>
+        </div>
+
+        <div class="deck-error-bar" id="deck-error-bar" hidden role="alert">
+          <span id="deck-error-text"></span>
+          <div class="deck-error-actions">
+            <button type="button" class="chip-btn" id="deck-retry-btn">Retry Stream</button>
+            <button type="button" class="chip-btn" id="deck-skip-error-btn">Next Station →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mobile View Switcher (visible on < 940px) -->
+      <div class="mobile-workspace-tabs" role="tablist" aria-label="Radio sections">
+        <button type="button" class="mobile-tab is-active" role="tab" aria-selected="true" data-mobile-view="playlist">
+          My Playlist <span class="tab-count" id="mobile-playlist-count">0</span>
+        </button>
+        <button type="button" class="mobile-tab" role="tab" aria-selected="false" data-mobile-view="local">
+          Local Dial
+        </button>
+        <button type="button" class="mobile-tab" role="tab" aria-selected="false" data-mobile-view="explore">
+          Explore Global
+        </button>
+      </div>
+
+      <!-- Main Two-Column Console -->
+      <div class="radio-workspace" id="radio-workspace" data-mobile-view="playlist">
+        <!-- Column 1: User Playlists & Recently Played -->
+        <aside class="playlist-column" aria-labelledby="playlist-heading">
+          <div class="panel-card playlist-card">
+            <div class="panel-card-header">
+              <div>
+                <p class="section-kicker">01 · Personal Presets</p>
+                <h2 class="section-title" id="playlist-heading">My Playlists</h2>
+              </div>
+              <div class="panel-card-actions">
+                <button type="button" class="chip-btn" id="btn-new-playlist" title="Create a new playlist">+ New</button>
+                <button type="button" class="chip-btn" id="btn-rename-playlist" title="Rename active playlist">Rename</button>
+                <button type="button" class="chip-btn" id="btn-delete-playlist" title="Delete active playlist" hidden>Delete</button>
+              </div>
+            </div>
+
+            <!-- Playlist Switcher Pills -->
+            <div class="playlist-tabs" id="playlist-tabs" role="tablist" aria-label="Saved playlists"></div>
+
+            <!-- Playlist Quick Info -->
+            <div class="playlist-meta-bar">
+              <span id="playlist-count-label">0 stations · Prev/Next cycles this list</span>
+              <button type="button" class="inline-action-link" id="btn-share-inline">Share / Backup</button>
+            </div>
+
+            <!-- Playlist Items -->
+            <ol class="playlist-list" id="playlist-list" aria-live="polite"></ol>
+
+            <!-- Empty Playlist Helper -->
+            <div class="playlist-empty" id="playlist-empty">
+              <p class="playlist-empty-title">Your preset deck is empty</p>
+              <p class="playlist-empty-desc">
+                Tap <strong>+ Save</strong> on any station from your Local Dial or Global Directory, or populate your local favorites in one click.
+              </p>
+              <div class="playlist-empty-actions">
+                <button type="button" class="primary-btn" id="btn-seed-local">Populate Local Stations</button>
+                <button type="button" class="chip-btn" id="btn-empty-custom">Add Custom URL</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recently Played -->
+          <div class="panel-card recent-card" id="recent-card" hidden>
+            <div class="panel-card-header">
+              <div>
+                <p class="section-kicker">Quick Recall</p>
+                <h3 class="panel-subtitle">Recently Tuned</h3>
+              </div>
+              <button type="button" class="inline-action-link" id="btn-clear-recent">Clear</button>
+            </div>
+            <div class="recent-list" id="recent-list"></div>
+          </div>
+        </aside>
+
+        <!-- Column 2: Local Dial & Worldwide Station Directory -->
+        <section class="explorer-column" aria-label="Station discovery">
+          <!-- Desktop Explorer Mode Switcher -->
+          <div class="explorer-mode-bar">
+            <div class="segmented-control" role="tablist" aria-label="Directory mode">
+              <button type="button" class="seg-btn is-active" id="tab-local" role="tab" aria-selected="true" data-explorer="local">
+                Local Dial
+              </button>
+              <button type="button" class="seg-btn" id="tab-explore" role="tab" aria-selected="false" data-explorer="explore">
+                Explore All Stations (45k+)
+              </button>
+            </div>
+            <div class="explorer-mode-meta" id="explorer-status-count">Loading stations…</div>
+          </div>
+
+          <!-- Panel A: Local Dial -->
+          <div class="explorer-pane" id="pane-local">
+            <div class="panel-card local-controls-card">
+              <div class="local-bar-top">
+                <div>
+                  <p class="section-kicker">02 · Local Broadcasts</p>
+                  <h2 class="section-title" id="local-dial-heading">Local Stations</h2>
+                </div>
+                <div class="local-bar-actions">
+                  <button type="button" class="chip-btn" id="radio-gps-btn">◎ Use My GPS</button>
+                  <button type="button" class="chip-btn chip-btn--accent" id="btn-add-top-local">+ Save Top 8 Local</button>
+                </div>
+              </div>
+
+              <!-- Enter Any Location -->
+              <form class="location-search-form" id="radio-location-form">
+                <label for="radio-location-input" class="sr-only">Enter a city or location for local radio stations</label>
+                <input
+                  type="text"
+                  id="radio-location-input"
+                  class="text-input"
+                  placeholder="Enter any city or location (e.g., Naperville, Austin, London, Tokyo)…"
+                  autocomplete="off"
+                >
+                <button type="submit" class="primary-btn">Tune City</button>
+              </form>
+
+              <div class="gps-inline-status" id="radio-gps-status" hidden></div>
+              <div class="city-results" id="radio-location-results"></div>
+
+              <div class="quick-cities-strip" id="radio-quick-cities" aria-label="Quick local cities"></div>
+            </div>
+
+            <div class="station-grid" id="local-station-grid" aria-live="polite">
+              <div class="status-note">Scanning local airwaves…</div>
+            </div>
+          </div>
+
+          <!-- Panel B: Global Station Explorer -->
+          <div class="explorer-pane" id="pane-explore" hidden>
+            <div class="panel-card explore-controls-card">
+              <form class="global-search-form" id="global-search-form">
+                <label for="global-search-input" class="sr-only">Search worldwide radio stations</label>
+                <input
+                  type="search"
+                  id="global-search-input"
+                  class="text-input"
+                  placeholder="Search 45,000+ stations by name, call sign, city, or genre (e.g., WBEZ, KEXP, BBC, jazz)…"
+                  autocomplete="off"
+                >
+                <button type="submit" class="primary-btn">Search</button>
+              </form>
+
+              <div class="explore-filters-row">
+                <div class="filter-group">
+                  <label for="filter-country" class="filter-label">Country</label>
+                  <select id="filter-country" class="compact-select">
+                    <option value="">All Countries</option>
+                    <option value="US">United States</option>
+                    <option value="GB">United Kingdom</option>
+                    <option value="CA">Canada</option>
+                    <option value="AU">Australia</option>
+                    <option value="DE">Germany</option>
+                    <option value="FR">France</option>
+                    <option value="JP">Japan</option>
+                    <option value="IE">Ireland</option>
+                    <option value="IT">Italy</option>
+                    <option value="ES">Spain</option>
+                    <option value="NL">Netherlands</option>
+                    <option value="BR">Brazil</option>
+                    <option value="MX">Mexico</option>
+                    <option value="SE">Sweden</option>
+                    <option value="CH">Switzerland</option>
+                    <option value="NZ">New Zealand</option>
+                    <option value="IN">India</option>
+                    <option value="KR">South Korea</option>
+                  </select>
+                </div>
+
+                <div class="filter-group">
+                  <label for="filter-sort" class="filter-label">Sort</label>
+                  <select id="filter-sort" class="compact-select">
+                    <option value="clickcount">Most Popular</option>
+                    <option value="clicktrend">Trending Now</option>
+                    <option value="votes">Top Voted</option>
+                    <option value="bitrate">Highest Bitrate</option>
+                  </select>
+                </div>
+
+                <button type="button" class="chip-btn" id="btn-reset-explore">Reset Filters</button>
+              </div>
+
+              <div class="genre-chips" id="genre-chips" aria-label="Browse by genre"></div>
+            </div>
+
+            <div class="station-grid" id="explore-station-grid" aria-live="polite">
+              <div class="status-note">Loading worldwide directory…</div>
+            </div>
+
+            <div class="load-more-row" id="explore-load-more-row" hidden>
+              <button type="button" class="chip-btn load-more-btn" id="btn-load-more">Load More Stations</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span class="footer-brand">Remlap Labs · Remlap Radio</span>
+        <span>Built on Cloudflare Workers · Global Station Directory via Radio Browser · Auto-Heal Live Edge Engine</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Front Page</a>
+        <a href="/projects">Projects</a>
+        <a href="mailto:hello@remlaplabs.com">hello@remlaplabs.com</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Sticky Mobile / Scroll Mini-Player Dock -->
+  <div class="mini-dock" id="mini-dock" hidden role="region" aria-label="Sticky radio controls">
+    <div class="mini-dock-inner">
+      <div class="mini-dock-info" id="mini-dock-info">
+        <div class="mini-dock-art" id="mini-dock-art">FM</div>
+        <div class="mini-dock-text">
+          <div class="mini-dock-station" id="mini-dock-station">Remlap Radio</div>
+          <div class="mini-dock-track" id="mini-dock-track">Standby</div>
+        </div>
+      </div>
+      <div class="mini-dock-controls">
+        <button type="button" class="mini-btn" id="mini-prev" aria-label="Previous station">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.4v14H6V5zm3.6 7L19 5.5v13L9.6 12z"/></svg>
+        </button>
+        <button type="button" class="mini-btn mini-btn--play" id="mini-play" aria-label="Play or pause">
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 5.2v13.6L19 12 7.5 5.2z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 5h4v14h-4V5zm7 0h4v14h-4V5z"/></svg>
+          <span class="icon-spinner" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="mini-btn" id="mini-next" aria-label="Next station">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.6 5H18v14h-2.4V5zM5 18.5v-13L14.4 12 5 18.5z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Custom Stream URL Modal -->
+  <div class="modal-backdrop" id="custom-url-modal" role="dialog" aria-modal="true" aria-labelledby="custom-url-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="custom-url-title">Add Custom Stream URL</h2>
+        <button type="button" class="modal-close" id="close-custom-url-modal" aria-label="Close custom URL modal">✕</button>
+      </div>
+      <p class="modal-help">
+        Paste any direct Icecast, Shoutcast, MP3, AAC, HLS (<code>.m3u8</code>), or playlist (<code>.pls</code> / <code>.m3u</code>) stream URL. We’ll inspect it and add it straight to your active playlist.
+      </p>
+      <form id="custom-url-form" class="custom-url-form">
+        <div class="form-field">
+          <label for="custom-stream-url" class="field-label">Stream URL</label>
+          <div class="search-row">
+            <input type="url" id="custom-stream-url" class="text-input" placeholder="https://stream.example.org/live.mp3" required>
+            <button type="button" class="chip-btn" id="btn-inspect-url">Inspect</button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="custom-stream-name" class="field-label">Station Name</label>
+          <input type="text" id="custom-stream-name" class="text-input" placeholder="e.g., WBEZ 91.5 Chicago" maxlength="100" required>
+        </div>
+        <div class="form-field-row">
+          <div class="form-field">
+            <label for="custom-stream-location" class="field-label">Location (optional)</label>
+            <input type="text" id="custom-stream-location" class="text-input" placeholder="Chicago, US" maxlength="60">
+          </div>
+          <div class="form-field">
+            <label for="custom-stream-genre" class="field-label">Genre (optional)</label>
+            <input type="text" id="custom-stream-genre" class="text-input" placeholder="news, jazz" maxlength="60">
+          </div>
+        </div>
+        <div class="custom-url-status" id="custom-url-status" hidden></div>
+        <div class="modal-actions-row">
+          <button type="submit" class="primary-btn">Add &amp; Tune In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Share / Sync / Backup Playlist Modal -->
+  <div class="modal-backdrop" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="share-modal-title">Share &amp; Sync Your Playlist</h2>
+        <button type="button" class="modal-close" id="close-share-modal" aria-label="Close share modal">✕</button>
+      </div>
+      <p class="modal-help">
+        Playlists live privately in your browser — no account needed. Copy a portable link to open your stations on your phone or desktop, or export/import a JSON backup.
+      </p>
+
+      <div class="form-field">
+        <label for="share-link-input" class="field-label">Portable Playlist Link (<span id="share-playlist-name">My Stations</span>)</label>
+        <div class="search-row">
+          <input type="text" id="share-link-input" class="text-input mono-input" readonly>
+          <button type="button" class="primary-btn" id="btn-copy-share-link">Copy</button>
+        </div>
+        <div class="share-feedback" id="share-feedback" hidden></div>
+      </div>
+
+      <div class="share-divider"></div>
+
+      <div class="share-backup-row">
+        <button type="button" class="chip-btn" id="btn-export-json">Download JSON Backup</button>
+        <label class="chip-btn file-upload-btn" for="import-json-input">Import JSON File</label>
+        <input type="file" id="import-json-input" accept="application/json,.json" hidden>
+      </div>
+
+      <div class="form-field">
+        <label for="import-link-input" class="field-label">Or Paste a Shared Link / Code</label>
+        <div class="search-row">
+          <input type="text" id="import-link-input" class="text-input" placeholder="Paste https://remlaplabs.com/radio#playlist=…">
+          <button type="button" class="chip-btn" id="btn-import-link">Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roadmap Modal (Future Sections) -->
+  <div class="modal-backdrop" id="roadmap-modal" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="roadmap-modal-title">Upcoming Lab Sections</h2>
+        <button type="button" class="modal-close" id="close-roadmap-modal" aria-label="Close roadmap modal">✕</button>
+      </div>
+      <p class="modal-help">
+        Additional Remlap Labs pages currently planned in the workshop:
+      </p>
+      <div class="roadmap-list">
+        <div class="roadmap-item" data-roadmap-item="gallery">
+          <h4>Photo Gallery</h4>
+          <p>Curated photography archive with EXIF metadata, edge-optimized image delivery, and lightbox viewing.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="comments">
+          <h4>Comments &amp; Guestbook</h4>
+          <p>Lightweight, moderated community notes powered by Cloudflare D1 and Turnstile spam protection.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="about">
+          <h4>About</h4>
+          <p>The story behind Remlap Labs, technical stack notes, colophon, and contact channels.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="radio-toast" id="radio-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Hidden Audio Element managed by RadioStreamEngine -->
+  <audio id="radio-audio" preload="none" playsinline></audio>
+
+  <!-- HLS.js for universal .m3u8 live radio playback across Chrome, Firefox, Edge & Safari -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js" defer></script>
+  <script src="/radio.js" defer></script>
+</body>
+</html>

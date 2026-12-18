@@ -2,6 +2,14 @@ import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare
 import { describe, expect, it } from "vitest";
 import { findNearestMarket } from "../src/markets";
 import { fetchLocalNews, parseRssItems } from "../src/services/news";
+import {
+  extractStreamUrlFromPlaylist,
+  fetchIcyNowPlaying,
+  fetchLocalRadioStations,
+  parseIcyStreamTitle,
+  searchRadioStations,
+  validateExternalStreamUrl,
+} from "../src/services/radio";
 import { fetchSportsForLocation } from "../src/services/sports";
 import { describeWeatherCode, fetchWeatherForLocation } from "../src/services/weather";
 import type { GeoLocation } from "../src/types";
@@ -258,5 +266,177 @@ describe("Remlap Labs Worker", () => {
     const mlbTeam = sports.teams.find((t) => t.league === "MLB");
     expect(mlbTeam?.seasonState).toBe("offseason");
     expect(sports.teams[0].latestGame?.outcome).toBe("W");
+  });
+
+  it("serves Radio Player page and places Radio Player tab between Front Page and Projects on all pages", async () => {
+    for (const path of ["/", "/radio", "/projects"]) {
+      const res = await SELF.fetch(`https://remlaplabs.com${path}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      const html = await res.text();
+      const fpIdx = html.indexOf(">Front Page<");
+      const radioIdx = html.indexOf(">Radio Player<");
+      const projIdx = html.indexOf(">Projects<");
+      expect(fpIdx).toBeGreaterThan(-1);
+      expect(radioIdx).toBeGreaterThan(fpIdx);
+      expect(projIdx).toBeGreaterThan(radioIdx);
+    }
+
+    const radioRes = await SELF.fetch("https://remlaplabs.com/radio");
+    const radioHtml = await radioRes.text();
+    expect(radioHtml).toContain("radio-manifest.json");
+    expect(radioHtml).toContain("My Playlists");
+    expect(radioHtml).toContain("Local Dial");
+  });
+
+  it("blocks private/loopback/invalid URLs on radio proxy and metadata endpoints", async () => {
+    expect(validateExternalStreamUrl("https://stream.wbez.org/live.mp3")).not.toBeNull();
+    expect(validateExternalStreamUrl("http://icecast.example.org:8000/stream")).not.toBeNull();
+    expect(validateExternalStreamUrl("http://127.0.0.1:8000/stream")).toBeNull();
+    expect(validateExternalStreamUrl("http://localhost/stream")).toBeNull();
+    expect(validateExternalStreamUrl("http://169.254.169.254/latest/meta-data")).toBeNull();
+    expect(validateExternalStreamUrl("http://192.168.1.10/stream")).toBeNull();
+    expect(validateExternalStreamUrl("http://10.0.0.5/stream")).toBeNull();
+    expect(validateExternalStreamUrl("https://user:pass@example.com/stream")).toBeNull();
+    expect(validateExternalStreamUrl("file:///etc/passwd")).toBeNull();
+
+    for (const endpoint of ["/api/radio/now-playing", "/api/radio/stream", "/api/radio/resolve"]) {
+      const bad = await SELF.fetch(
+        `https://remlaplabs.com${endpoint}?url=${encodeURIComponent("http://127.0.0.1/secret")}`
+      );
+      expect(bad.status).toBe(400);
+    }
+  });
+
+  it("parses ICY StreamTitle metadata and unwraps .pls/.m3u playlists while preserving HLS", async () => {
+    const parsed = parseIcyStreamTitle("StreamTitle='Miles Davis - So What';StreamUrl='';");
+    expect(parsed.artist).toBe("Miles Davis");
+    expect(parsed.track).toBe("So What");
+    expect(parsed.streamTitle).toBe("Miles Davis - So What");
+
+    const pls = "[playlist]\nNumberOfEntries=1\nFile1=https://stream.example.org/jazz.mp3\n";
+    expect(extractStreamUrlFromPlaylist(pls, "audio/x-scpls")).toBe(
+      "https://stream.example.org/jazz.mp3"
+    );
+
+    const hls = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=128000\nchunklist.m3u8\n";
+    expect(extractStreamUrlFromPlaylist(hls, "application/vnd.apple.mpegurl")).toBeNull();
+
+    // Verify streaming ICY metadata binary extraction
+    const metaint = 16;
+    const metaPayload = "StreamTitle='Khruangbin - Time (You and I)';";
+    const metaBytes = new TextEncoder().encode(metaPayload);
+    const lenByte = Math.ceil(metaBytes.byteLength / 16);
+    const paddedMeta = new Uint8Array(lenByte * 16);
+    paddedMeta.set(metaBytes);
+
+    const frame = new Uint8Array(metaint + 1 + paddedMeta.byteLength);
+    frame[metaint] = lenByte;
+    frame.set(paddedMeta, metaint + 1);
+
+    const mockFetch: typeof fetch = async () =>
+      new Response(frame, {
+        status: 200,
+        headers: {
+          "content-type": "audio/mpeg",
+          "icy-metaint": String(metaint),
+          "icy-name": "WBEZ Chicago",
+          "icy-genre": "Public Radio",
+          "icy-br": "128",
+        },
+      });
+
+    const np = await fetchIcyNowPlaying(new URL("https://stream.example.org/live.mp3"), mockFetch);
+    expect(np.supported).toBe(true);
+    expect(np.artist).toBe("Khruangbin");
+    expect(np.track).toBe("Time (You and I)");
+    expect(np.stationName).toBe("WBEZ Chicago");
+    expect(np.bitrate).toBe(128);
+  });
+
+  it("ranks local stations by proximity and city match and searches global stations", async () => {
+    const mockStations = [
+      {
+        stationuuid: "far-1",
+        name: "Springfield Talk 980",
+        url_resolved: "https://far.example.org/live.mp3",
+        country: "United States",
+        countrycode: "US",
+        state: "Illinois",
+        tags: "talk,news",
+        codec: "MP3",
+        bitrate: 128,
+        hls: 0,
+        lastcheckok: 1,
+        clickcount: 200,
+        votes: 50,
+        geo_lat: 39.7817,
+        geo_long: -89.6501,
+      },
+      {
+        stationuuid: "near-1",
+        name: "Naperville Community Radio",
+        url_resolved: "https://naperville.example.org/stream.aac",
+        country: "United States",
+        countrycode: "US",
+        state: "Illinois",
+        tags: "indie,local",
+        codec: "AAC",
+        bitrate: 192,
+        hls: 0,
+        lastcheckok: 1,
+        clickcount: 150,
+        votes: 40,
+        geo_lat: 41.7508,
+        geo_long: -88.1535,
+      },
+      {
+        stationuuid: "dup-near",
+        name: "Naperville Community Radio Duplicate",
+        url_resolved: "https://naperville.example.org/stream.aac/",
+        country: "United States",
+        countrycode: "US",
+        state: "Illinois",
+        tags: "indie",
+        codec: "AAC",
+        bitrate: 192,
+        hls: 0,
+        lastcheckok: 1,
+        clickcount: 10,
+        votes: 1,
+        geo_lat: 41.7508,
+        geo_long: -88.1535,
+      },
+    ];
+
+    const mockFetch: typeof fetch = async () =>
+      new Response(JSON.stringify(mockStations), {
+        headers: { "Content-Type": "application/json" },
+      });
+
+    const ctx1 = createExecutionContext();
+    const loc: GeoLocation = {
+      city: "Naperville",
+      region: "Illinois",
+      regionCode: "IL",
+      country: "US",
+      postalCode: "60540",
+      latitude: 41.7508,
+      longitude: -88.1535,
+      timezone: "America/Chicago",
+      source: "user-override",
+    };
+
+    const localRes = await fetchLocalRadioStations(loc, ctx1, 20, mockFetch);
+    await waitOnExecutionContext(ctx1);
+    expect(localRes.stations).toHaveLength(2); // deduplicated!
+    expect(localRes.stations[0].id).toBe("near-1");
+    expect(localRes.stations[0].distanceMiles).toBe(0);
+
+    const ctx2 = createExecutionContext();
+    const searchRes = await searchRadioStations({ query: "Naperville", limit: 10 }, ctx2, mockFetch);
+    await waitOnExecutionContext(ctx2);
+    expect(searchRes.stations).toHaveLength(2);
+    expect(searchRes.mode).toBe("search");
   });
 });

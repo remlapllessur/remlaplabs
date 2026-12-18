@@ -169,3 +169,57 @@ export interface GeocodeResult {
   longitude: number;
   timezone: string;
 }
+
+export interface RadioStation {
+  id: string;
+  name: string;
+  streamUrl: string;
+  homepage: string | null;
+  favicon: string | null;
+  country: string;
+  countryCode: string;
+  state: string;
+  language: string;
+  tags: string[];
+  codec: string;
+  bitrate: number;
+  hls: boolean;
+  isHttps: boolean;
+  votes: number;
+  clickCount: number;
+  latitude: number | null;
+  longitude: number | null;
+  distanceMiles: number | null;
+}
+
+export interface RadioSearchResponse {
+  stations: RadioStation[];
+  query: string;
+  mode: "local" | "search" | "top" | "trending" | "tag";
+  locationLabel?: string;
+  fetchedAt: string;
+}
+
+export interface RadioNowPlaying {
+  supported: boolean;
+  streamTitle: string | null;
+  artist: string | null;
+  track: string | null;
+  stationName: string | null;
+  genre: string | null;
+  bitrate: number | null;
+  contentType: string | null;
+  fetchedAt: string;
+}
+
+export interface RadioResolveResult {
+  url: string;
+  streamUrl: string;
+  name: string | null;
+  genre: string | null;
+  bitrate: number | null;
+  contentType: string | null;
+  hls: boolean;
+  isHttps: boolean;
+}
+
