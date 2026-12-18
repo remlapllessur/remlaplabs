@@ -66,7 +66,10 @@ async function handleApiRoute(
 
   if (pathname === "/api/news") {
     const location = resolveLocation(request, url);
-    const news = await fetchLocalNews(location, ctx);
+    const scopeParam = url.searchParams.get("scope");
+    const scope =
+      scopeParam === "city" || scopeParam === "metro" ? scopeParam : "auto";
+    const news = await fetchLocalNews(location, ctx, scope);
     return jsonResponse(news, 200, { "Cache-Control": "public, max-age=300" });
   }
 

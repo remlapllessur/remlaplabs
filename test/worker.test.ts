@@ -1,7 +1,7 @@
 import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { findNearestMarket } from "../src/markets";
-import { parseRssItems } from "../src/services/news";
+import { fetchLocalNews, parseRssItems } from "../src/services/news";
 import { fetchSportsForLocation } from "../src/services/sports";
 import { describeWeatherCode, fetchWeatherForLocation } from "../src/services/weather";
 import type { GeoLocation } from "../src/types";
@@ -103,6 +103,50 @@ describe("Remlap Labs Worker", () => {
     expect(items[0].source).toBe("ABC7 Chicago");
     expect(items[0].link).toBe("https://localpaper.com/article-1");
     expect(items[4].title).toBe("Story Five Covering Winter Weather");
+  });
+
+  it("uses metro news for IP-estimated suburbs and city news for user-chosen cities", async () => {
+    const mockRss = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
+      <item><title>Regional Headline One For Chicagoland Readers</title><link>https://example.com/a1</link><source>WGN-TV</source></item>
+      <item><title>Regional Headline Two For Chicagoland Readers</title><link>https://example.com/a2</link><source>ABC7</source></item>
+      <item><title>Regional Headline Three For Chicagoland Readers</title><link>https://example.com/a3</link><source>CBS News</source></item>
+      <item><title>Regional Headline Four For Chicagoland Readers</title><link>https://example.com/a4</link><source>NBC 5</source></item>
+      <item><title>Regional Headline Five For Chicagoland Readers</title><link>https://example.com/a5</link><source>Tribune</source></item>
+    </channel></rss>`;
+    const mockFetch: typeof fetch = async () =>
+      new Response(mockRss, { headers: { "Content-Type": "application/xml" } });
+
+    const ctx1 = createExecutionContext();
+    const edgeSuburb: GeoLocation = {
+      city: "Downers Grove",
+      region: "Illinois",
+      regionCode: "IL",
+      country: "US",
+      postalCode: "60515",
+      latitude: 41.7959,
+      longitude: -88.0112,
+      timezone: "America/Chicago",
+      source: "cloudflare-edge",
+    };
+    const metroNews = await fetchLocalNews(edgeSuburb, ctx1, "auto", mockFetch);
+    await waitOnExecutionContext(ctx1);
+    expect(metroNews.scope).toBe("metro");
+    expect(metroNews.locationLabel).toBe("Chicago Area");
+    expect(metroNews.metroLabel).toBe("Chicago Area");
+
+    const ctx2 = createExecutionContext();
+    const userNaperville: GeoLocation = {
+      ...edgeSuburb,
+      city: "Naperville",
+      latitude: 41.7508,
+      longitude: -88.1535,
+      source: "user-override",
+    };
+    const cityNews = await fetchLocalNews(userNaperville, ctx2, "auto", mockFetch);
+    await waitOnExecutionContext(ctx2);
+    expect(cityNews.scope).toBe("city");
+    expect(cityNews.locationLabel).toBe("Naperville, Illinois");
+    expect(cityNews.metroLabel).toBe("Chicago Area");
   });
 
   it("maps WMO weather codes and shapes Open-Meteo responses", async () => {

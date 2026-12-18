@@ -25,6 +25,7 @@
     activeLocation: null,
     isOverride: false,
     weather: null,
+    newsScope: "auto",
     clockTimer: null,
   };
 
@@ -422,6 +423,18 @@
 
   function renderNews(data) {
     document.getElementById("news-location-label").textContent = data.locationLabel;
+    const scopeBtn = document.getElementById("news-scope-btn");
+    if (scopeBtn) {
+      if (data.metroLabel) {
+        scopeBtn.hidden = false;
+        const nextScope = data.scope === "metro" ? "city" : "metro";
+        scopeBtn.setAttribute("data-next-scope", nextScope);
+        scopeBtn.textContent =
+          nextScope === "metro" ? data.metroLabel : data.cityLabel.split(",")[0];
+      } else {
+        scopeBtn.hidden = true;
+      }
+    }
     const list = document.getElementById("news-list");
     list.innerHTML = "";
 
@@ -1088,10 +1101,20 @@
       resetBtn.addEventListener("click", () => {
         writeStorage(STORAGE_KEYS.location, null);
         state.isOverride = false;
+        state.newsScope = "auto";
         state.activeLocation = state.edgeTelemetry?.location || null;
         resetBtn.hidden = true;
         updateEditionHeader();
         loadLocalizedSections();
+      });
+    }
+
+    const newsScopeBtn = document.getElementById("news-scope-btn");
+    if (newsScopeBtn) {
+      newsScopeBtn.addEventListener("click", () => {
+        const next = newsScopeBtn.getAttribute("data-next-scope");
+        state.newsScope = next === "city" || next === "metro" ? next : "auto";
+        loadNews();
       });
     }
 
@@ -1103,6 +1126,7 @@
 
   function selectCustomLocation(cityObj, sourceType = "user-override") {
     state.isOverride = true;
+    state.newsScope = "auto";
     state.activeLocation = {
       city: cityObj.name || cityObj.city,
       region: cityObj.region || "",
@@ -1182,7 +1206,12 @@
   async function loadNews() {
     if (!document.getElementById("news-list")) return;
     try {
-      const res = await fetch(`/api/news${locationQueryString(state.activeLocation)}`);
+      const baseQs = locationQueryString(state.activeLocation);
+      const scopeQs =
+        state.newsScope !== "auto"
+          ? `${baseQs ? "&" : "?"}scope=${encodeURIComponent(state.newsScope)}`
+          : "";
+      const res = await fetch(`/api/news${baseQs}${scopeQs}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       renderNews(data);

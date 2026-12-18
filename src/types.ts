@@ -153,6 +153,9 @@ export interface NewsItem {
 
 export interface NewsData {
   locationLabel: string;
+  scope: "city" | "metro";
+  cityLabel: string;
+  metroLabel: string | null;
   items: NewsItem[];
   fetchedAt: string;
 }
