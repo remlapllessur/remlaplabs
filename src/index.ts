@@ -4,6 +4,7 @@ import { fetchLocalNews } from "./services/news";
 import {
   fetchIcyNowPlaying,
   fetchLocalRadioStations,
+  fetchRadioCountries,
   relayRadioStream,
   resolveCustomStream,
   searchRadioStations,
@@ -150,6 +151,11 @@ async function handleApiRoute(
       ctx
     );
     return jsonResponse(data, 200, { "Cache-Control": "public, max-age=180" });
+  }
+
+  if (pathname === "/api/radio/countries") {
+    const data = await fetchRadioCountries(ctx);
+    return jsonResponse(data, 200, { "Cache-Control": "public, max-age=43200" });
   }
 
   if (pathname === "/api/radio/now-playing") {

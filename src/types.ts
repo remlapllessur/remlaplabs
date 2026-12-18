@@ -223,3 +223,9 @@ export interface RadioResolveResult {
   isHttps: boolean;
 }
 
+export interface RadioCountry {
+  code: string;
+  name: string;
+  stationCount: number;
+}
+

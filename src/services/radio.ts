@@ -1,6 +1,7 @@
 import { findNearestMarket } from "../markets";
 import type {
   GeoLocation,
+  RadioCountry,
   RadioNowPlaying,
   RadioResolveResult,
   RadioSearchResponse,
@@ -534,21 +535,25 @@ export async function searchRadioStations(
     params.mode ??
     (tag && !query ? "tag" : query ? "search" : order === "clicktrend" ? "trending" : "top");
 
+  const fetchLimit = tag && !query ? Math.min(90, limit + 30) : limit;
   const searchParams = new URLSearchParams({
     hidebroken: "true",
     order,
     reverse: "true",
-    limit: String(limit),
+    limit: String(fetchLimit),
     offset: String(offset),
   });
 
   if (query) searchParams.set("name", query);
-  if (tag) searchParams.set("tag", tag);
+  if (tag) {
+    searchParams.set("tag", tag);
+    searchParams.set("tagExact", "true");
+  }
   if (country && country.length === 2) searchParams.set("countrycode", country);
   if (language) searchParams.set("language", language);
 
   const cacheKey = new Request(
-    `https://cache.remlaplabs.internal/radio/search/v1?${searchParams.toString()}`
+    `https://cache.remlaplabs.internal/radio/search/v2?${searchParams.toString()}&out=${limit}`
   );
   const cache = caches.default;
   const cached = await cache.match(cacheKey);
@@ -582,15 +587,38 @@ export async function searchRadioStations(
     }
   }
 
+  // Filter out tag-stuffing spam stations when browsing a specific genre tag (unless the station name matches the tag)
+  const filteredRows = tag
+    ? rawRows.filter((r) => {
+        if (r.lastcheckok === 0) return false;
+        const nameLower = (r.name ?? "").toLowerCase();
+        if (nameLower.includes(tag)) return true;
+        const tagCount = (r.tags ?? "")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean).length;
+        return tagCount <= 14;
+      })
+    : rawRows.filter((r) => r.lastcheckok !== 0);
+
   const stations = deduplicateStations(
-    rawRows
-      .filter((r) => r.lastcheckok !== 0)
+    filteredRows
       .map((r) => normalizeStation(r))
       .filter((st): st is RadioStation => st !== null)
-  ).slice(0, limit);
+  );
+
+  if (tag && !query) {
+    // Gently promote stations whose name explicitly reflects the chosen genre
+    stations.sort((a, b) => {
+      const aHit = a.name.toLowerCase().includes(tag) ? 1 : 0;
+      const bHit = b.name.toLowerCase().includes(tag) ? 1 : 0;
+      if (aHit !== bHit) return bHit - aHit;
+      return 0;
+    });
+  }
 
   const payload: RadioSearchResponse = {
-    stations,
+    stations: stations.slice(0, limit),
     query: query || tag || country || mode,
     mode,
     fetchedAt: new Date().toISOString(),
@@ -603,6 +631,103 @@ export async function searchRadioStations(
         headers: {
           "Content-Type": "application/json; charset=utf-8",
           "Cache-Control": "public, max-age=300",
+        },
+      })
+    )
+  );
+
+  return payload;
+}
+
+interface RawRadioBrowserCountry {
+  name?: string;
+  iso_3166_1?: string;
+  stationcount?: number;
+}
+
+function formatCountryDisplayName(isoCode: string, fallbackName: string): string {
+  try {
+    const dn = new Intl.DisplayNames(["en"], { type: "region" });
+    const resolved = dn.of(isoCode);
+    if (resolved && resolved !== isoCode) return resolved;
+  } catch {
+    // Fallback to Radio Browser name
+  }
+  return cleanText(fallbackName, 64) || isoCode;
+}
+
+export async function fetchRadioCountries(
+  ctx: ExecutionContext,
+  fetchFn: typeof fetch = fetch
+): Promise<{ countries: RadioCountry[]; fetchedAt: string }> {
+  const cacheKey = new Request("https://cache.remlaplabs.internal/radio/countries/v1");
+  const cache = caches.default;
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    return (await cached.json()) as { countries: RadioCountry[]; fetchedAt: string };
+  }
+
+  let rawCountries: RawRadioBrowserCountry[] = [];
+  let lastError: Error | null = null;
+  for (const host of RADIO_BROWSER_HOSTS) {
+    try {
+      const res = await fetchFn(
+        `${host}/json/countries?order=stationcount&reverse=true&hidebroken=true`,
+        {
+          headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+          signal: AbortSignal.timeout(5000),
+        }
+      );
+      if (!res.ok) {
+        lastError = new Error(`Radio Browser ${host} returned HTTP ${res.status}`);
+        continue;
+      }
+      const data = (await res.json()) as unknown;
+      if (Array.isArray(data)) {
+        rawCountries = data as RawRadioBrowserCountry[];
+        break;
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+    }
+  }
+  if (rawCountries.length === 0 && lastError) {
+    throw lastError;
+  }
+
+  const byCode = new Map<string, RadioCountry>();
+  for (const row of rawCountries) {
+    const code = cleanText(row.iso_3166_1, 4).toUpperCase();
+    const count =
+      typeof row.stationcount === "number" && Number.isFinite(row.stationcount)
+        ? Math.round(row.stationcount)
+        : 0;
+    if (!/^[A-Z]{2}$/.test(code) || count <= 0) continue;
+    const existing = byCode.get(code);
+    if (existing) {
+      existing.stationCount += count;
+    } else {
+      byCode.set(code, {
+        code,
+        name: formatCountryDisplayName(code, row.name ?? code),
+        stationCount: count,
+      });
+    }
+  }
+
+  const countries = Array.from(byCode.values()).sort((a, b) => a.name.localeCompare(b.name));
+  const payload = {
+    countries,
+    fetchedAt: new Date().toISOString(),
+  };
+
+  ctx.waitUntil(
+    cache.put(
+      cacheKey,
+      new Response(JSON.stringify(payload), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=43200",
         },
       })
     )

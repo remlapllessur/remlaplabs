@@ -7,6 +7,7 @@ import {
   extractStreamUrlFromPlaylist,
   fetchIcyNowPlaying,
   fetchLocalRadioStations,
+  fetchRadioCountries,
   normalizeAudioContentType,
   parseIcyStreamTitle,
   relayRadioStream,
@@ -472,5 +473,30 @@ describe("Remlap Labs Worker", () => {
     expect(requestedUrls[0]).toBe("https://stream.abacast.net/direct/audacy-wscrfmaac-imc");
     expect(relayed.headers.get("Content-Type")).toBe("audio/aac");
     await relayed.body?.cancel();
+  });
+
+  it("exposes Drive Mode markup and normalizes full worldwide countries directory", async () => {
+    const radioRes = await SELF.fetch("https://remlaplabs.com/radio");
+    const html = await radioRes.text();
+    expect(html).toContain("open-drive-mode-btn");
+    expect(html).toContain("drive-mode-overlay");
+
+    const mockFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify([
+          { iso_3166_1: "US", name: "The United States Of America", stationcount: 12000 },
+          { iso_3166_1: "JM", name: "Jamaica", stationcount: 85 },
+          { iso_3166_1: "GR", name: "Greece", stationcount: 2088 },
+          { iso_3166_1: "XX", name: "Empty", stationcount: 0 },
+        ]),
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+    const ctx = createExecutionContext();
+    const res = await fetchRadioCountries(ctx, mockFetch);
+    await waitOnExecutionContext(ctx);
+    expect(res.countries).toHaveLength(3);
+    expect(res.countries.map((c) => c.code)).toEqual(["GR", "JM", "US"]);
+    expect(res.countries.find((c) => c.code === "US")?.name).toBe("United States");
   });
 });

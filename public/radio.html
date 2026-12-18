@@ -97,7 +97,18 @@
             </svg>
             <span class="deck-brand-title">Radio Friendly Channel Shifter</span>
           </div>
-          <span class="deck-brand-model">HI-FI TUNER · RFCS-01</span>
+          <div class="deck-brand-right">
+            <span class="deck-brand-model">HI-FI TUNER · RFCS-01</span>
+            <button type="button" class="drive-launch-btn" id="open-drive-mode-btn" aria-haspopup="dialog" title="Launch Car / Driving Mode">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="2.2"/>
+                <path d="M5.5 9.5h13"/>
+                <path d="M12 14.2V21"/>
+              </svg>
+              <span>Drive Mode</span>
+            </button>
+          </div>
         </div>
 
         <div class="deck-grid">
@@ -574,6 +585,70 @@
           <p>The story behind Remlap Labs, technical stack notes, colophon, and contact channels.</p>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Driving Mode (CarPlay-Inspired Cockpit) -->
+  <div class="drive-overlay" id="drive-mode-overlay" hidden role="dialog" aria-modal="true" aria-label="Driving Mode">
+    <header class="drive-topbar">
+      <div class="drive-topbar-left">
+        <span class="drive-brand-kicker">RADIO FRIENDLY CHANNEL SHIFTER</span>
+        <div class="drive-topbar-badges">
+          <span class="drive-status-pill" id="drive-status-pill" data-state="idle">STANDBY</span>
+          <span class="drive-pos-pill" id="drive-pos-pill" hidden>1 / 1</span>
+          <span class="drive-wakelock-pill" id="drive-wakelock-pill" hidden>SCREEN AWAKE</span>
+        </div>
+      </div>
+      <button type="button" class="drive-exit-btn" id="close-drive-mode-btn" aria-label="Exit Driving Mode">
+        ✕ Exit Drive
+      </button>
+    </header>
+
+    <div class="drive-body">
+      <!-- Left / Primary Stage: Giant Now Playing + Massive Transport -->
+      <section class="drive-stage" id="drive-swipe-surface" aria-label="Now playing">
+        <div class="drive-now-card">
+          <div class="drive-art-wrap" id="drive-art-wrap">
+            <div class="drive-art-fallback" id="drive-art-fallback" aria-hidden="true">FM</div>
+            <img class="drive-art-img" id="drive-art-img" alt="" hidden>
+          </div>
+          <div class="drive-now-text">
+            <div class="drive-station-name" id="drive-station-name">Pick a station</div>
+            <div class="drive-track-title" id="drive-track-title">Tap Play or choose a station from your playlist</div>
+            <div class="drive-station-sub" id="drive-station-sub">Swipe left or right to shift channels</div>
+          </div>
+        </div>
+
+        <div class="drive-transport">
+          <button type="button" class="drive-ctrl-btn drive-ctrl-btn--skip" id="drive-prev-btn" aria-label="Previous station">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.8v14H5V5zm4.2 7L19 5v14l-9.8-7z"/></svg>
+            <span>Prev</span>
+          </button>
+
+          <button type="button" class="drive-ctrl-btn drive-ctrl-btn--play" id="drive-play-btn" aria-label="Play or pause">
+            <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4L19.5 12 7 4.8z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.8h4.5v14.4H6V4.8zm7.5 0H18v14.4h-4.5V4.8z"/></svg>
+            <span class="icon-spinner" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="drive-ctrl-btn drive-ctrl-btn--skip" id="drive-next-btn" aria-label="Next station">
+            <span>Next</span>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.2 5H19v14h-2.8V5zM5 19V5l9.8 7L5 19z"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Stage: Large Touch-Friendly Playlist Presets -->
+      <section class="drive-playlist-panel" aria-label="Driving mode playlist">
+        <div class="drive-playlist-head">
+          <div>
+            <div class="drive-playlist-kicker">CHANNEL PRESETS</div>
+            <h2 class="drive-playlist-title" id="drive-playlist-title">My Stations</h2>
+          </div>
+          <div class="drive-playlist-pills" id="drive-playlist-pills"></div>
+        </div>
+        <div class="drive-station-grid" id="drive-station-grid"></div>
+      </section>
     </div>
   </div>
 

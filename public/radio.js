@@ -33,6 +33,8 @@
     { label: "Sports", tag: "sports" },
     { label: "Hip-Hop", tag: "hiphop" },
     { label: "Country", tag: "country" },
+    { label: "Classic Country", tag: "classic country" },
+    { label: "Americana", tag: "americana" },
     { label: "80s", tag: "80s" },
     { label: "Blues", tag: "blues" },
   ];
@@ -89,6 +91,9 @@
     sleepInterval: null,
     deckVisible: true,
     pendingSharedImport: null,
+    driveModeOpen: false,
+    wakeLock: null,
+    countriesLoaded: false,
   };
 
   /* ---------- Safe Storage & DOM Helpers ---------- */
@@ -1020,10 +1025,12 @@
     }
 
     const np = state.nowPlaying;
+    const driveTrackEl = document.getElementById("drive-track-title");
     if (np?.streamTitle) {
       trackLabel.textContent = "NOW PLAYING";
       trackText.textContent = np.streamTitle;
       if (miniTrack) miniTrack.textContent = np.streamTitle;
+      if (driveTrackEl) driveTrackEl.textContent = np.streamTitle;
       document.title = `${np.streamTitle} · ${st.name} — Radio Friendly Channel Shifter`;
     } else {
       trackLabel.textContent = state.playbackState === "playing" ? "LIVE BROADCAST" : "STATION";
@@ -1040,6 +1047,12 @@
           state.playbackState === "playing"
             ? `On Air · ${formatStationLocation(st)}`
             : state.playbackState.toUpperCase();
+      }
+      if (driveTrackEl) {
+        driveTrackEl.textContent =
+          state.playbackState === "playing"
+            ? `Live Broadcast · ${formatStationLocation(st)}`
+            : formatStationLocation(st);
       }
       document.title =
         state.playbackState === "playing"
@@ -1103,14 +1116,249 @@
     updateNowPlayingReadout();
     syncPlayingCards();
     updateMiniDockVisibility();
+    syncDriveModeUI();
   }
 
   function updateMiniDockVisibility() {
     const mini = document.getElementById("mini-dock");
     if (!mini) return;
+    if (state.driveModeOpen) {
+      mini.hidden = true;
+      return;
+    }
     const isMobile = window.innerWidth <= 960;
     const hasStation = Boolean(state.currentStation);
     mini.hidden = !(hasStation && (isMobile || !state.deckVisible));
+  }
+
+  /* ---------- CarPlay-Style Driving Mode ---------- */
+
+  async function requestDriveWakeLock() {
+    const badge = document.getElementById("drive-wakelock-pill");
+    if (!("wakeLock" in navigator) || !state.driveModeOpen) return;
+    try {
+      state.wakeLock = await navigator.wakeLock.request("screen");
+      if (badge) badge.hidden = false;
+      state.wakeLock.addEventListener("release", () => {
+        if (badge) badge.hidden = true;
+      });
+    } catch {
+      if (badge) badge.hidden = true;
+    }
+  }
+
+  function releaseDriveWakeLock() {
+    const badge = document.getElementById("drive-wakelock-pill");
+    if (badge) badge.hidden = true;
+    if (state.wakeLock) {
+      state.wakeLock.release().catch(() => undefined);
+      state.wakeLock = null;
+    }
+  }
+
+  function syncDriveModeUI() {
+    if (!state.driveModeOpen) return;
+    const overlay = document.getElementById("drive-mode-overlay");
+    const statusPill = document.getElementById("drive-status-pill");
+    const posPill = document.getElementById("drive-pos-pill");
+    const artImg = document.getElementById("drive-art-img");
+    const artFallback = document.getElementById("drive-art-fallback");
+    const nameEl = document.getElementById("drive-station-name");
+    const trackEl = document.getElementById("drive-track-title");
+    const subEl = document.getElementById("drive-station-sub");
+
+    const s = state.playbackState;
+    if (overlay) overlay.setAttribute("data-state", s);
+    if (statusPill) {
+      statusPill.setAttribute("data-state", s);
+      const labels = {
+        idle: "STANDBY",
+        buffering: "TUNING…",
+        playing: "ON AIR · LIVE",
+        reconnecting: `RECONNECTING (${engine.retryAttempt}/${RECONNECT_BACKOFF_MS.length})`,
+        paused: "PAUSED",
+        error: "SIGNAL LOST",
+      };
+      statusPill.textContent = labels[s] || "STANDBY";
+    }
+
+    const st = state.currentStation;
+    if (!st) {
+      if (nameEl) nameEl.textContent = "Pick a station";
+      if (trackEl) trackEl.textContent = "Tap Play or choose a preset below";
+      if (subEl) subEl.textContent = "Swipe left or right to shift channels";
+      if (artImg) artImg.hidden = true;
+      if (artFallback) {
+        artFallback.hidden = false;
+        artFallback.textContent = "FM";
+        artFallback.style.background = stationGradient("Channel Shifter");
+      }
+      if (posPill) posPill.hidden = true;
+    } else {
+      if (nameEl) nameEl.textContent = st.name;
+      const np = state.nowPlaying;
+      if (trackEl) {
+        trackEl.textContent =
+          np?.streamTitle ||
+          (s === "playing" ? `Live Broadcast · ${formatStationLocation(st)}` : formatStationLocation(st));
+      }
+      if (subEl) {
+        const br = np?.bitrate || st.bitrate;
+        const details = [
+          formatStationLocation(st),
+          br ? `${br} kbps` : null,
+          st.hls ? "HLS" : st.codec || null,
+          "Swipe ← / → to shift",
+        ].filter(Boolean);
+        subEl.textContent = details.join(" · ");
+      }
+      if (artFallback) {
+        artFallback.textContent = stationMonogram(st.name);
+        artFallback.style.background = stationGradient(st.name);
+      }
+      if (st.favicon && artImg && artFallback) {
+        artImg.src = st.favicon;
+        artImg.alt = `${st.name} logo`;
+        artImg.hidden = false;
+        artFallback.hidden = true;
+        artImg.onerror = () => {
+          artImg.hidden = true;
+          artFallback.hidden = false;
+        };
+      } else if (artImg && artFallback) {
+        artImg.hidden = true;
+        artFallback.hidden = false;
+      }
+
+      const { list } = getActiveCycleList();
+      const idx = list.findIndex((item) => item.id === st.id);
+      if (posPill) {
+        if (idx >= 0 && list.length > 0) {
+          posPill.textContent = `${idx + 1} / ${list.length}`;
+          posPill.hidden = false;
+        } else {
+          posPill.hidden = true;
+        }
+      }
+    }
+
+    renderDrivePlaylist();
+  }
+
+  function renderDrivePlaylist() {
+    if (!state.driveModeOpen) return;
+    const titleEl = document.getElementById("drive-playlist-title");
+    const pillsEl = document.getElementById("drive-playlist-pills");
+    const gridEl = document.getElementById("drive-station-grid");
+    if (!gridEl) return;
+
+    const active = getActivePlaylist();
+    const { list, label } = getActiveCycleList();
+    if (titleEl) {
+      titleEl.textContent =
+        active.stations.length > 0 ? active.name : `${label} (Quick Presets)`;
+    }
+
+    if (pillsEl) {
+      pillsEl.innerHTML = "";
+      if (state.library.playlists.length > 1) {
+        for (const pl of state.library.playlists) {
+          const pill = el("button", {
+            type: "button",
+            class: `drive-pl-pill${pl.id === active.id ? " is-active" : ""}`,
+            text: `${pl.name} (${pl.stations.length})`,
+          });
+          pill.addEventListener("click", () => {
+            state.library.activePlaylistId = pl.id;
+            persistLibrary();
+            renderPlaylistUI();
+            syncDriveModeUI();
+          });
+          pillsEl.appendChild(pill);
+        }
+      }
+    }
+
+    gridEl.innerHTML = "";
+    if (list.length === 0) {
+      gridEl.appendChild(
+        el("div", {
+          class: "status-note",
+          text: "No stations yet — exit Drive Mode to save stations or load your Local Dial.",
+        })
+      );
+      return;
+    }
+
+    const curId = state.currentStation?.id;
+    const frag = document.createDocumentFragment();
+    list.forEach((st, idx) => {
+      const isCurrent = st.id === curId;
+      const art = el("div", { class: "drive-preset-art" });
+      art.style.background = stationGradient(st.name);
+      if (st.favicon) {
+        const img = el("img", { src: st.favicon, alt: "", loading: "lazy" });
+        img.onerror = () => {
+          art.innerHTML = "";
+          art.textContent = stationMonogram(st.name);
+        };
+        art.appendChild(img);
+      } else {
+        art.textContent = stationMonogram(st.name);
+      }
+
+      const btn = el(
+        "button",
+        {
+          type: "button",
+          class: `drive-preset-btn${isCurrent ? " is-current" : ""}`,
+        },
+        [
+          art,
+          el("div", { class: "drive-preset-info" }, [
+            el("div", { class: "drive-preset-name", text: `${idx + 1}. ${st.name}` }),
+            el("div", {
+              class: "drive-preset-meta",
+              text:
+                isCurrent && state.playbackState === "playing"
+                  ? "ON AIR · PLAYING"
+                  : formatStationLocation(st),
+            }),
+          ]),
+        ]
+      );
+
+      btn.addEventListener("click", () => {
+        if (isCurrent && state.playbackState === "playing") {
+          engine.pause();
+        } else {
+          engine.tune(st, true);
+        }
+      });
+      frag.appendChild(btn);
+    });
+    gridEl.appendChild(frag);
+  }
+
+  function openDriveMode() {
+    const overlay = document.getElementById("drive-mode-overlay");
+    if (!overlay) return;
+    state.driveModeOpen = true;
+    overlay.hidden = false;
+    document.body.classList.add("is-drive-mode");
+    updateMiniDockVisibility();
+    syncDriveModeUI();
+    requestDriveWakeLock();
+  }
+
+  function closeDriveMode() {
+    const overlay = document.getElementById("drive-mode-overlay");
+    if (!overlay) return;
+    state.driveModeOpen = false;
+    overlay.hidden = true;
+    document.body.classList.remove("is-drive-mode");
+    releaseDriveWakeLock();
+    updateMiniDockVisibility();
   }
 
   /* ---------- Playlist Rendering & Management ---------- */
@@ -2383,9 +2631,55 @@
       });
     });
 
+    // Driving Mode Controls & Swipe Gestures
+    document.getElementById("open-drive-mode-btn")?.addEventListener("click", openDriveMode);
+    document.getElementById("close-drive-mode-btn")?.addEventListener("click", closeDriveMode);
+    document.getElementById("drive-prev-btn")?.addEventListener("click", () => cycleStation(-1));
+    document.getElementById("drive-play-btn")?.addEventListener("click", () => engine.togglePlay());
+    document.getElementById("drive-next-btn")?.addEventListener("click", () => cycleStation(1));
+
+    const swipeSurface = document.getElementById("drive-swipe-surface");
+    if (swipeSurface) {
+      let touchStartX = null;
+      let touchStartY = null;
+      swipeSurface.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        },
+        { passive: true }
+      );
+      swipeSurface.addEventListener(
+        "touchend",
+        (e) => {
+          if (touchStartX === null || touchStartY === null) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          touchStartX = null;
+          touchStartY = null;
+          if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            cycleStation(dx < 0 ? 1 : -1);
+          }
+        },
+        { passive: true }
+      );
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.driveModeOpen) {
+        requestDriveWakeLock();
+      }
+    });
+
     // Keyboard Shortcuts (ignore when typing in inputs)
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (state.driveModeOpen) {
+          closeDriveMode();
+          return;
+        }
         document.querySelectorAll(".modal-backdrop.is-open").forEach((m) => m.classList.remove("is-open"));
         return;
       }
@@ -2404,6 +2698,10 @@
       } else if (e.key.toLowerCase() === "m") {
         e.preventDefault();
         document.getElementById("btn-mute")?.click();
+      } else if (e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        if (state.driveModeOpen) closeDriveMode();
+        else openDriveMode();
       }
     });
 
@@ -2422,6 +2720,55 @@
     window.addEventListener("resize", updateMiniDockVisibility);
   }
 
+  async function loadRadioCountries() {
+    if (state.countriesLoaded) return;
+    const select = document.getElementById("filter-country");
+    if (!select) return;
+    try {
+      const res = await fetch("/api/radio/countries");
+      if (!res.ok) return;
+      const data = await res.json();
+      const countries = Array.isArray(data.countries) ? data.countries : [];
+      if (countries.length === 0) return;
+
+      state.countriesLoaded = true;
+      const previousVal = select.value;
+      select.innerHTML = "";
+      select.appendChild(el("option", { value: "", text: `All Countries (${countries.length})` }));
+
+      const topCodes = ["US", "GB", "CA", "AU", "DE", "FR", "MX", "BR", "IT", "ES", "JP", "NL", "GR", "IE"];
+      const byCode = new Map(countries.map((c) => [c.code, c]));
+      const topGroup = el("optgroup", { label: "Popular Countries" });
+      for (const code of topCodes) {
+        const c = byCode.get(code);
+        if (c) {
+          topGroup.appendChild(
+            el("option", {
+              value: c.code,
+              text: `${c.name} (${c.stationCount.toLocaleString()})`,
+            })
+          );
+        }
+      }
+      select.appendChild(topGroup);
+
+      const allGroup = el("optgroup", { label: "All Countries (A–Z)" });
+      for (const c of countries) {
+        allGroup.appendChild(
+          el("option", {
+            value: c.code,
+            text: `${c.name} (${c.stationCount.toLocaleString()})`,
+          })
+        );
+      }
+      select.appendChild(allGroup);
+
+      if (previousVal) select.value = previousVal;
+    } catch {
+      // Keep fallback static options
+    }
+  }
+
   /* ---------- Bootstrap ---------- */
 
   async function bootstrap() {
@@ -2430,6 +2777,7 @@
     renderPlaylistUI();
     renderRecentList();
     checkIncomingHashPlaylist();
+    loadRadioCountries();
 
     // Restore saved location if user previously picked a city on Front Page or Radio
     const savedLocRaw = readStorage(STORAGE_KEYS.location);
