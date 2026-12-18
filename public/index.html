@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Remlap Labs — Local Briefing &amp; Browser Telemetry</title>
+  <meta name="description" content="Remlap Labs is an edge-powered personal lab delivering live local time, weather, Big 4 pro sports results, top 5 local news stories, and a transparent browser telemetry inspector.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Utility Bar -->
+    <div class="utility-bar" role="region" aria-label="Edition status and display controls">
+      <div class="utility-meta">
+        <span>REMLAP LABS · VOL. 02</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-edge-node">EDGE: DETECTING…</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-protocol">PROTOCOL: —</span>
+      </div>
+      <div class="utility-controls">
+        <button type="button" class="chip-btn" id="open-city-btn" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span id="city-btn-label">Change City</span>
+        </button>
+        <button type="button" class="chip-btn" id="unit-toggle-btn" aria-label="Toggle Fahrenheit or Celsius">°F</button>
+        <button type="button" class="chip-btn" id="theme-toggle-btn" aria-label="Switch color theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- Headline Banner / Masthead -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 5L5 15.5L24 26L43 15.5L24 5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M5 24.5L24 35L43 24.5" stroke="#c44522" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 33.5L24 44L43 33.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          </svg>
+          <div>
+            <h1 class="brand-title">Remlap Labs</h1>
+            <p class="brand-subtitle">Edge-personalized local briefing, pro sports desk &amp; live browser telemetry lab.</p>
+          </div>
+        </div>
+        <div class="masthead-edition">
+          <div class="edition-location-line">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <strong id="masthead-location">Locating edition…</strong>
+          </div>
+          <div id="masthead-source">Cloudflare Edge Geolocation</div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation (structured for future pages) -->
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="#top" class="nav-link is-active" aria-current="page">Front Page</a></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="projects">Projects <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="gallery">Photo Gallery <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="comments">Comments <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="about">About <span class="nav-soon-tag">Soon</span></button></li>
+        </ul>
+        <div class="nav-anchor-links" aria-label="Jump to section">
+          <a href="#section-weather">Time &amp; Weather</a>
+          <a href="#section-briefing">News &amp; Sports</a>
+          <a href="#section-telemetry">User Data</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- Section 1: Local Time & Weather -->
+      <section class="section-block" id="section-weather" data-dwell-key="weather" aria-labelledby="heading-weather">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">01 · Local Conditions</p>
+            <h2 class="section-title" id="heading-weather">Local Time &amp; Weather</h2>
+          </div>
+          <div class="section-meta">
+            <span id="weather-updated">Syncing forecast…</span>
+            <button type="button" class="chip-btn" id="reset-location-btn" hidden>Reset to Auto</button>
+          </div>
+        </div>
+
+        <div class="lead-grid">
+          <!-- Local Time Panel -->
+          <article class="time-panel" aria-label="Local clock and timezone">
+            <div>
+              <p class="section-kicker" id="clock-city-kicker">Local Time</p>
+              <div class="clock-display" id="live-clock" aria-live="off">--:--:--<span class="clock-ampm">--</span></div>
+              <p class="date-display" id="live-date">Loading local date…</p>
+            </div>
+            <dl class="time-details">
+              <div class="detail-item">
+                <dt>Time Zone</dt>
+                <dd id="clock-timezone">—</dd>
+              </div>
+              <div class="detail-item">
+                <dt>UTC Offset</dt>
+                <dd id="clock-offset">—</dd>
+              </div>
+              <div class="detail-item">
+                <dt>Coordinates</dt>
+                <dd id="clock-coords">—</dd>
+              </div>
+              <div class="detail-item">
+                <dt>Daylight Window</dt>
+                <dd id="clock-sun">—</dd>
+              </div>
+            </dl>
+          </article>
+
+          <!-- Local Weather Panel -->
+          <article class="weather-panel" aria-label="Local weather forecast">
+            <div class="weather-hero">
+              <div class="weather-primary">
+                <div class="weather-glyph" id="weather-icon" aria-hidden="true"></div>
+                <div>
+                  <div class="weather-temp" id="weather-temp">--°</div>
+                  <div class="weather-condition" id="weather-condition">Loading weather…</div>
+                  <div class="weather-feels" id="weather-feels">Feels like —</div>
+                </div>
+              </div>
+              <div class="section-meta" id="weather-location-pill">—</div>
+            </div>
+
+            <div class="weather-stats">
+              <div>
+                <span class="stat-label">High / Low</span>
+                <span class="stat-value" id="weather-hilo">—</span>
+              </div>
+              <div>
+                <span class="stat-label">Wind</span>
+                <span class="stat-value" id="weather-wind">—</span>
+              </div>
+              <div>
+                <span class="stat-label">Humidity</span>
+                <span class="stat-value" id="weather-humidity">—</span>
+              </div>
+              <div>
+                <span class="stat-label">Precip Chance</span>
+                <span class="stat-value" id="weather-precip">—</span>
+              </div>
+            </div>
+
+            <div class="forecast-strip" id="weather-forecast" aria-label="4-day weather outlook">
+              <div class="forecast-day"><div class="skeleton-block"></div></div>
+              <div class="forecast-day"><div class="skeleton-block"></div></div>
+              <div class="forecast-day"><div class="skeleton-block"></div></div>
+              <div class="forecast-day"><div class="skeleton-block"></div></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Section 2 & 3: Top 5 Local News Stories & Big 4 Local Sports -->
+      <section class="section-block" id="section-briefing" aria-label="Local news and pro sports">
+        <div class="editorial-spread">
+          <!-- Top 5 Local News -->
+          <div id="section-news" data-dwell-key="news">
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">02 · Local Wire</p>
+                <h2 class="section-title" id="heading-news">Top 5 Local News Stories</h2>
+              </div>
+              <div class="section-meta">
+                <span id="news-location-label">Fetching headlines…</span>
+                <button type="button" class="chip-btn" id="refresh-news-btn">Refresh</button>
+              </div>
+            </div>
+            <ol class="news-list" id="news-list" aria-live="polite">
+              <li class="news-item"><div class="status-note">Loading local headlines…</div></li>
+            </ol>
+          </div>
+
+          <!-- Local Big 4 Pro Sports -->
+          <div id="section-sports" data-dwell-key="sports">
+            <div class="section-header">
+              <div>
+                <p class="section-kicker">03 · Big 4 Pro Leagues</p>
+                <h2 class="section-title" id="heading-sports">Local Sports Results</h2>
+              </div>
+              <div class="section-meta">
+                <span id="sports-market-label">Matching nearest market…</span>
+              </div>
+            </div>
+            <div class="sports-ledger" id="sports-list" aria-live="polite">
+              <div class="status-note">Loading NFL, NBA, MLB &amp; NHL results…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: User Data That Can Be Gathered -->
+      <section class="section-block" id="section-telemetry" data-dwell-key="telemetry" aria-labelledby="heading-telemetry">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">04 · Transparent Inspector</p>
+            <h2 class="section-title" id="heading-telemetry">User Data That Can Be Gathered</h2>
+          </div>
+          <div class="privacy-promise">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <span>Client-Side &amp; Edge Echo Only · Zero Storage</span>
+          </div>
+        </div>
+
+        <p class="telemetry-intro">
+          Every website you visit can passively read your device traits, browser engine, language headers, timezone, privacy flags, and live on-page interactions. Remlap Labs surfaces these signals back to you in real time — nothing here is saved, logged to a database, or shared with third parties.
+        </p>
+
+        <div class="telemetry-grid">
+          <!-- OS -->
+          <article class="telemetry-panel" aria-labelledby="panel-os-title">
+            <div class="panel-head">
+              <h3 class="panel-title" id="panel-os-title">Operating System</h3>
+              <span class="panel-badge" id="badge-os">Device</span>
+            </div>
+            <dl class="kv-list" id="telemetry-os"></dl>
+          </article>
+
+          <!-- Browser Engine -->
+          <article class="telemetry-panel" aria-labelledby="panel-engine-title">
+            <div class="panel-head">
+              <h3 class="panel-title" id="panel-engine-title">Browser Engine</h3>
+              <span class="panel-badge" id="badge-engine">Runtime</span>
+            </div>
+            <dl class="kv-list" id="telemetry-engine"></dl>
+          </article>
+
+          <!-- Language Preferences -->
+          <article class="telemetry-panel" aria-labelledby="panel-lang-title">
+            <div class="panel-head">
+              <h3 class="panel-title" id="panel-lang-title">Language Preferences</h3>
+              <span class="panel-badge" id="badge-lang">Locale</span>
+            </div>
+            <dl class="kv-list" id="telemetry-lang"></dl>
+          </article>
+
+          <!-- Time Zone -->
+          <article class="telemetry-panel" aria-labelledby="panel-tz-title">
+            <div class="panel-head">
+              <h3 class="panel-title" id="panel-tz-title">Time Zone</h3>
+              <span class="panel-badge" id="badge-tz">Checking…</span>
+            </div>
+            <dl class="kv-list" id="telemetry-tz"></dl>
+          </article>
+
+          <!-- Privacy Settings -->
+          <article class="telemetry-panel telemetry-panel--wide" aria-labelledby="panel-privacy-title">
+            <div class="panel-head">
+              <h3 class="panel-title" id="panel-privacy-title">Privacy Settings &amp; Edge Context</h3>
+              <span class="panel-badge" id="badge-privacy">Signals</span>
+            </div>
+            <dl class="privacy-grid" id="telemetry-privacy"></dl>
+          </article>
+
+          <!-- Live Behavior Tracking -->
+          <article class="telemetry-panel telemetry-panel--full" aria-labelledby="panel-behavior-title">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title" id="panel-behavior-title">Live Behavior Tracking</h3>
+              </div>
+              <div class="behavior-actions">
+                <span class="panel-badge panel-badge--ok" id="behavior-state-badge">Tracking Live</span>
+                <button type="button" class="chip-btn" id="behavior-pause-btn">Pause</button>
+                <button type="button" class="chip-btn" id="behavior-reset-btn">Reset</button>
+              </div>
+            </div>
+
+            <div class="behavior-layout">
+              <div>
+                <div class="behavior-metrics">
+                  <div class="behavior-cell">
+                    <div class="behavior-cell-label">Cursor Position</div>
+                    <div class="behavior-cell-value" id="beh-cursor">0, 0</div>
+                    <div class="behavior-cell-sub" id="beh-velocity">0 px/s · 0 px travel</div>
+                  </div>
+                  <div class="behavior-cell">
+                    <div class="behavior-cell-label">Scroll Depth</div>
+                    <div class="behavior-cell-value" id="beh-scroll">0%</div>
+                    <div class="behavior-cell-sub" id="beh-scroll-max">Max reached: 0%</div>
+                  </div>
+                  <div class="behavior-cell">
+                    <div class="behavior-cell-label">Session Activity</div>
+                    <div class="behavior-cell-value" id="beh-active">00:00</div>
+                    <div class="behavior-cell-sub" id="beh-focus">Tab visible · Focused</div>
+                  </div>
+                  <div class="behavior-cell">
+                    <div class="behavior-cell-label">Interactions</div>
+                    <div class="behavior-cell-value" id="beh-clicks">0 clicks</div>
+                    <div class="behavior-cell-sub" id="beh-keys">0 keys · 0 resizes</div>
+                  </div>
+                </div>
+
+                <div class="dwell-section">
+                  <div class="dwell-title">Section Attention / Dwell Time (via IntersectionObserver)</div>
+                  <div class="dwell-bars">
+                    <div>
+                      <div class="dwell-item-head"><span>Time &amp; Weather</span><span id="dwell-weather-val">0s</span></div>
+                      <div class="meter-track"><div class="meter-fill" id="dwell-weather-bar" style="width: 0%"></div></div>
+                    </div>
+                    <div>
+                      <div class="dwell-item-head"><span>Local News</span><span id="dwell-news-val">0s</span></div>
+                      <div class="meter-track"><div class="meter-fill" id="dwell-news-bar" style="width: 0%"></div></div>
+                    </div>
+                    <div>
+                      <div class="dwell-item-head"><span>Big 4 Sports</span><span id="dwell-sports-val">0s</span></div>
+                      <div class="meter-track"><div class="meter-fill" id="dwell-sports-bar" style="width: 0%"></div></div>
+                    </div>
+                    <div>
+                      <div class="dwell-item-head"><span>Telemetry Lab</span><span id="dwell-telemetry-val">0s</span></div>
+                      <div class="meter-track"><div class="meter-fill" id="dwell-telemetry-bar" style="width: 0%"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="trail-box">
+                <div class="trail-canvas-wrap">
+                  <canvas id="behavior-canvas" width="420" height="164" aria-label="Live pointer movement trail visualization"></canvas>
+                </div>
+                <div class="trail-caption">
+                  <span id="beh-last-target">Last click: none yet</span>
+                  <span>Local RAM only · Never transmitted</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span class="footer-brand">Remlap Labs · remlaplabs.com</span>
+        <span>Built on Cloudflare Workers · Weather via Open-Meteo · Scores via ESPN · Local Wire via Google News RSS</span>
+      </div>
+      <div class="footer-links">
+        <a href="mailto:hello@remlaplabs.com">hello@remlaplabs.com</a>
+        <button type="button" class="roadmap-trigger" data-roadmap="projects">Roadmap</button>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- City Switcher Modal -->
+  <div class="modal-backdrop" id="city-modal" role="dialog" aria-modal="true" aria-labelledby="city-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="city-modal-title">Choose Briefing Location</h2>
+        <button type="button" class="modal-close" id="close-city-modal" aria-label="Close location modal">✕</button>
+      </div>
+      <form class="search-row" id="city-search-form">
+        <label for="city-search-input" class="sr-only">Search city</label>
+        <input type="text" id="city-search-input" class="text-input" placeholder="Search any city (e.g., Denver, Boston, Seattle)…" autocomplete="off">
+        <button type="submit" class="primary-btn">Search</button>
+      </form>
+      <div class="city-results" id="city-search-results"></div>
+      <div class="preset-cities">
+        <div class="preset-label">Quick Markets</div>
+        <div class="preset-list" id="city-presets"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roadmap Modal (Future Sections) -->
+  <div class="modal-backdrop" id="roadmap-modal" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="roadmap-modal-title">Remlap Labs Roadmap</h2>
+        <button type="button" class="modal-close" id="close-roadmap-modal" aria-label="Close roadmap modal">✕</button>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--ink-secondary);">
+        Remlap Labs is expanding in modular phases. Here are the upcoming pages currently in the workshop:
+      </p>
+      <div class="roadmap-list">
+        <div class="roadmap-item" data-roadmap-item="projects">
+          <h4>Projects</h4>
+          <p>Interactive write-ups, live demos, and Cloudflare Workers experiments shipped from the lab.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="gallery">
+          <h4>Photo Gallery</h4>
+          <p>Curated photography archive with EXIF metadata, edge-optimized image delivery, and lightbox viewing.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="comments">
+          <h4>Comments &amp; Guestbook</h4>
+          <p>Lightweight, moderated community notes powered by Cloudflare D1 and Turnstile spam protection.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="about">
+          <h4>About</h4>
+          <p>The story behind Remlap Labs, technical stack notes, colophon, and contact channels.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
