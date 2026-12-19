@@ -268,30 +268,33 @@
                 <button type="button" class="chip-btn" id="btn-new-playlist" title="Create a new playlist">+ New</button>
                 <button type="button" class="chip-btn" id="btn-rename-playlist" title="Rename active playlist">Rename</button>
                 <button type="button" class="chip-btn" id="btn-delete-playlist" title="Delete active playlist" hidden>Delete</button>
+                <button type="button" class="chip-btn" id="btn-toggle-playlist-card" aria-expanded="true" title="Collapse or expand preset deck">Hide</button>
               </div>
             </div>
 
-            <!-- Playlist Switcher Pills -->
-            <div class="playlist-tabs" id="playlist-tabs" role="tablist" aria-label="Saved playlists"></div>
+            <div class="playlist-collapsible" id="playlist-collapsible">
+              <!-- Playlist Switcher Pills -->
+              <div class="playlist-tabs" id="playlist-tabs" role="tablist" aria-label="Saved playlists"></div>
 
-            <!-- Playlist Quick Info -->
-            <div class="playlist-meta-bar">
-              <span id="playlist-count-label">0 stations · Prev/Next cycles this list</span>
-              <button type="button" class="inline-action-link" id="btn-share-inline">Share / Backup</button>
-            </div>
+              <!-- Playlist Quick Info -->
+              <div class="playlist-meta-bar">
+                <span id="playlist-count-label">0 stations · Prev/Next cycles this list</span>
+                <button type="button" class="inline-action-link" id="btn-share-inline">Share / Backup</button>
+              </div>
 
-            <!-- Playlist Items -->
-            <ol class="playlist-list" id="playlist-list" aria-live="polite"></ol>
+              <!-- Playlist Items -->
+              <ol class="playlist-list" id="playlist-list" aria-live="polite"></ol>
 
-            <!-- Empty Playlist Helper -->
-            <div class="playlist-empty" id="playlist-empty">
-              <p class="playlist-empty-title">Your preset deck is empty</p>
-              <p class="playlist-empty-desc">
-                Tap <strong>+ Save</strong> on any station from your Local Dial or Global Directory, or populate your local favorites in one click.
-              </p>
-              <div class="playlist-empty-actions">
-                <button type="button" class="primary-btn" id="btn-seed-local">Populate Local Stations</button>
-                <button type="button" class="chip-btn" id="btn-empty-custom">Add Custom URL</button>
+              <!-- Empty Playlist Helper -->
+              <div class="playlist-empty" id="playlist-empty">
+                <p class="playlist-empty-title">Your preset deck is empty</p>
+                <p class="playlist-empty-desc">
+                  Tap <strong>+ Save</strong> on any station from your Local Dial or Global Directory, or populate your local favorites in one click.
+                </p>
+                <div class="playlist-empty-actions">
+                  <button type="button" class="primary-btn" id="btn-seed-local">Populate Local Stations</button>
+                  <button type="button" class="chip-btn" id="btn-empty-custom">Add Custom URL</button>
+                </div>
               </div>
             </div>
           </div>

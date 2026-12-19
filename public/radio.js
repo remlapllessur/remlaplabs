@@ -2267,6 +2267,15 @@
       showToast(`Deleted "${active.name}"`);
     });
 
+    document.getElementById("btn-toggle-playlist-card")?.addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      const card = btn.closest(".playlist-card");
+      if (!card) return;
+      const collapsed = card.classList.toggle("is-collapsed");
+      btn.textContent = collapsed ? "Show" : "Hide";
+      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    });
+
     const addTopLocalToPlaylist = (count = 8) => {
       if (state.localStations.length === 0) {
         showToast("Local stations are still loading — try again in a second");
