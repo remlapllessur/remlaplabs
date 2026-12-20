@@ -295,17 +295,17 @@ input:focus-visible {
 .nav-list {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   list-style: none;
 }
 
 .nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 13px;
+  gap: 6px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
-  font-size: 0.94rem;
+  font-size: 0.91rem;
   font-weight: 500;
   color: var(--ink-secondary);
   white-space: nowrap;
@@ -325,10 +325,10 @@ input:focus-visible {
 
 .nav-soon-tag {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 3px;
   border: 1px solid var(--rule-medium);
   color: var(--ink-muted);
@@ -337,9 +337,9 @@ input:focus-visible {
 .nav-anchor-links {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 13px;
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--ink-secondary);
   white-space: nowrap;
 }

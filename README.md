@@ -15,6 +15,7 @@ Edge-powered personal lab and local daily briefing built on **Cloudflare Workers
   - Time Zone (Browser vs. Cloudflare Edge timezone consistency check for VPN/travel detection)
   - Privacy Settings (Global Privacy Control, Do Not Track, cookies, media preferences, storage quota, read-only permission states, edge colo/ASN)
   - Live Behavior Tracking (real-time pointer coordinates, velocity, trail canvas, scroll depth, active/idle session clock, click/key count-only counters, and `IntersectionObserver` section dwell time with Pause & Reset controls)
+- **Remlap IPTV Studio** (`/iptv`, `/api/iptv/channels`, `/api/iptv/m3u`, `/api/iptv/stream`): Cinema-dark Pluto-style live television guide with 48 curated HD channels, Favorites Quick-Surf shelf, 18 full-length On-Demand films & NASA documentaries, multi-protocol Casting (Chromecast, AirPlay, RemotePlayback, ISO QR handoff, and live `BroadcastChannel` Wireless Receiver window), SSRF-hardened HLS manifest/segment CORS relaying, and a 3-layer IndexedDB video DVR with scheduled recording timers.
 
 ## Workers Best Practices Applied
 

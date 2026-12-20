@@ -1,0 +1,18 @@
+{
+  "name": "Remlap IPTV — Live TV, On Demand & Cloud-Edge DVR",
+  "short_name": "Remlap IPTV",
+  "description": "Pluto-style live IPTV channel guide, favorites shelf, full-length On-Demand cinema, multi-protocol casting, and live IndexedDB video DVR.",
+  "start_url": "/iptv",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "/iptv-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

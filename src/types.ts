@@ -229,3 +229,22 @@ export interface RadioCountry {
   stationCount: number;
 }
 
+export interface IptvChannel {
+  id: string;
+  name: string;
+  streamUrl: string;
+  logo: string | null;
+  category: string;
+  resolution: string | null;
+  country: string;
+  isHttps: boolean;
+}
+
+export interface IptvDirectoryResponse {
+  channels: IptvChannel[];
+  category: string;
+  query: string;
+  total: number;
+  fetchedAt: string;
+}
+

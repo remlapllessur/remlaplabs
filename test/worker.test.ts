@@ -1,6 +1,13 @@
 import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { findNearestMarket } from "../src/markets";
+import {
+  fetchCustomM3uPlaylist,
+  fetchIptvDirectory,
+  parseM3uChannels,
+  relayIptvStream,
+  rewriteHlsManifest,
+} from "../src/services/iptv";
 import { fetchLocalNews, parseRssItems } from "../src/services/news";
 import {
   buildHttpsUpgradeCandidate,
@@ -499,4 +506,158 @@ describe("Remlap Labs Worker", () => {
     expect(res.countries.map((c) => c.code)).toEqual(["GR", "JM", "US"]);
     expect(res.countries.find((c) => c.code === "US")?.name).toBe("United States");
   });
+
+  it("places Remlap IPTV directly to the right of Radio Player across all pages and serves dark cinema studio", async () => {
+    for (const path of ["/", "/radio", "/iptv", "/projects"]) {
+      const res = await SELF.fetch(`https://remlaplabs.com${path}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      const html = await res.text();
+      const fpIdx = html.indexOf(">Front Page<");
+      const radioIdx = html.indexOf(">Radio Player<");
+      const iptvIdx = html.indexOf(">Remlap IPTV<");
+      const projIdx = html.indexOf(">Projects<");
+      expect(fpIdx).toBeGreaterThan(-1);
+      expect(radioIdx).toBeGreaterThan(fpIdx);
+      expect(iptvIdx).toBeGreaterThan(radioIdx);
+      expect(projIdx).toBeGreaterThan(iptvIdx);
+    }
+
+    const iptvRes = await SELF.fetch("https://remlaplabs.com/iptv");
+    const iptvHtml = await iptvRes.text();
+    expect(iptvHtml).toContain('data-theme="dark"');
+    expect(iptvHtml).toContain("iptv-manifest.json");
+    expect(iptvHtml).toContain("Favorites Quick-Surf");
+    expect(iptvHtml).toContain("Live TV Guide");
+    expect(iptvHtml).toContain("On Demand");
+    expect(iptvHtml).toContain("DVR Library");
+    expect(iptvHtml).toContain("Cast &amp; Wireless TV Handoff");
+  });
+
+  it("parses M3U channel lineups while filtering geo-blocked and private SSRF entries", () => {
+    const sampleM3u = `#EXTM3U
+#EXTINF:-1 tvg-id="ABCNews.us@HD" tvg-logo="https://example.com/abc.png" group-title="News;General",ABC News Live (1080p)
+https://streams.example.com/abc/master.m3u8
+#EXTINF:-1 tvg-id="Dup.us" group-title="News",Duplicate Feed (1080p)
+https://streams.example.com/abc/master.m3u8/
+#EXTINF:-1 tvg-id="Blocked.us" group-title="News",Geo Blocked Feed [Geo-blocked]
+https://streams.example.com/geo/master.m3u8
+#EXTINF:-1 tvg-id="Internal.us" group-title="News",SSRF Attempt
+https://127.0.0.1/internal.m3u8
+#EXTINF:-1 tvg-id="SciFi.gb@SD" group-title="Movies",Retro Sci-Fi (720p)
+https://streams.example.co.uk/scifi/index.m3u8
+`;
+    const channels = parseM3uChannels(sampleM3u, "Fallback", true);
+    expect(channels).toHaveLength(2);
+    expect(channels[0].name).toBe("ABC News Live");
+    expect(channels[0].resolution).toBe("1080p");
+    expect(channels[0].category).toBe("News");
+    expect(channels[0].country).toBe("US");
+    expect(channels[0].logo).toBe("https://example.com/abc.png");
+    expect(channels[1].name).toBe("Retro Sci-Fi");
+    expect(channels[1].country).toBe("GB");
+  });
+
+  it("rewrites HLS master & media manifest URIs and blocks SSRF on IPTV endpoints", async () => {
+    const rawManifest = `#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-MAP:URI="init.mp4"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="English",URI="audio/eng.m3u8"
+#EXTINF:6.000,
+segments/chunk-001.m4s
+#EXTINF:6.000,
+http://169.254.169.254/latest/meta-data
+`;
+    const rewritten = rewriteHlsManifest(
+      rawManifest,
+      new URL("https://cdn.broadcaster.example/live/ch101/master.m3u8")
+    );
+    expect(rewritten).toContain(
+      `URI="/api/iptv/stream?url=${encodeURIComponent("https://cdn.broadcaster.example/live/ch101/init.mp4")}"`
+    );
+    expect(rewritten).toContain(
+      `URI="/api/iptv/stream?url=${encodeURIComponent("https://cdn.broadcaster.example/live/ch101/audio/eng.m3u8")}"`
+    );
+    expect(rewritten).toContain(
+      `/api/iptv/stream?url=${encodeURIComponent("https://cdn.broadcaster.example/live/ch101/segments/chunk-001.m4s")}`
+    );
+    expect(rewritten).not.toContain("169.254.169.254");
+
+    for (const endpoint of ["/api/iptv/stream", "/api/iptv/m3u"]) {
+      const bad = await SELF.fetch(
+        `https://remlaplabs.com${endpoint}?url=${encodeURIComponent("http://127.0.0.1:8080/playlist.m3u8")}`
+      );
+      expect(bad.status).toBe(400);
+    }
+
+    const preflight = await SELF.fetch("https://remlaplabs.com/api/iptv/stream", {
+      method: "OPTIONS",
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
+  it("validates redirect hops, relays byte-range VOD streams, and filters IPTV directory", async () => {
+    // 1. Block malicious 302 redirect targeting loopback/metadata IP
+    const ssrfRedirectFetch: typeof fetch = async () =>
+      new Response(null, {
+        status: 302,
+        headers: { Location: "http://127.0.0.1/admin" },
+      });
+    const blockedRelay = await relayIptvStream(
+      new URL("https://public.example.com/live.m3u8"),
+      new Request("https://remlaplabs.com/api/iptv/stream?url=https://public.example.com/live.m3u8"),
+      ssrfRedirectFetch
+    );
+    expect(blockedRelay.status).toBe(403);
+
+    // 2. Forward Range requests and preserve 206 Partial Content + CORS headers for VOD & DVR capture
+    let observedRange: string | null = null;
+    const rangeMockFetch: typeof fetch = async (_input, init) => {
+      const hdrs = new Headers(init?.headers);
+      observedRange = hdrs.get("Range");
+      return new Response(new Uint8Array([0x00, 0x00, 0x00, 0x18]), {
+        status: 206,
+        headers: {
+          "Content-Type": "video/mp4",
+          "Content-Range": "bytes 0-3/1000",
+          "Accept-Ranges": "bytes",
+        },
+      });
+    };
+    const vodRelay = await relayIptvStream(
+      new URL("https://archive.example.org/movies/charade.mp4"),
+      new Request("https://remlaplabs.com/api/iptv/stream", {
+        headers: { Range: "bytes=0-3" },
+      }),
+      rangeMockFetch
+    );
+    expect(observedRange).toBe("bytes=0-3");
+    expect(vodRelay.status).toBe(206);
+    expect(vodRelay.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(vodRelay.headers.get("Content-Range")).toBe("bytes 0-3/1000");
+    await vodRelay.body?.cancel();
+
+    // 3. Directory filtering & custom M3U parsing
+    const m3uFeed = `#EXTM3U
+#EXTINF:-1 tvg-id="NASA.us" group-title="Science",NASA Public (1080p)
+https://nasa.example.org/live.m3u8
+#EXTINF:-1 tvg-id="JazzTV.us" group-title="Music",Smooth Jazz TV (720p)
+https://jazz.example.org/live.m3u8
+`;
+    const feedMock: typeof fetch = async () =>
+      new Response(m3uFeed, { status: 200, headers: { "Content-Type": "text/plain" } });
+    const ctx = createExecutionContext();
+    const dir = await fetchIptvDirectory({ category: "science", query: "nasa" }, ctx, feedMock);
+    await waitOnExecutionContext(ctx);
+    expect(dir.total).toBe(1);
+    expect(dir.channels[0].name).toBe("NASA Public");
+
+    const custom = await fetchCustomM3uPlaylist(
+      new URL("https://lists.example.org/custom.m3u"),
+      feedMock
+    );
+    expect(custom.channels).toHaveLength(2);
+  });
 });
+

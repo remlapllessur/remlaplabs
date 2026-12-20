@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Remlap IPTV — Live Channel Guide, On Demand &amp; DVR · Remlap Labs</title>
+  <meta name="description" content="Remlap IPTV — Pluto-style live television guide with 45+ HD channels, favorites shelf, full-length On-Demand films &amp; NASA docs, wireless casting, and built-in live video DVR.">
+  <meta name="theme-color" content="#090b10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Remlap IPTV">
+  <link rel="manifest" href="/iptv-manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/iptv-icon.svg">
+  <link rel="apple-touch-icon" href="/iptv-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/iptv.css">
+</head>
+<body class="iptv-page">
+  <div class="page-shell iptv-page-shell" id="iptv-app-shell">
+    <!-- Top Utility Bar -->
+    <div class="utility-bar iptv-utility-bar" role="region" aria-label="IPTV studio status and quick actions">
+      <div class="utility-meta">
+        <span>REMLAP LABS · IPTV STUDIO</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-edge-node">EDGE: CLOUDFLARE</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-stream-engine">HLS · VOD · CLOUD-EDGE DVR</span>
+      </div>
+      <div class="utility-controls">
+        <button type="button" class="iptv-rec-utility-pill" id="utility-dvr-pill" hidden title="Jump to active DVR recording">
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="utility-dvr-time">REC 00:00</span>
+        </button>
+        <button type="button" class="chip-btn iptv-chip-btn" id="open-m3u-modal-btn" aria-haspopup="dialog">
+          + M3U / Stream
+        </button>
+        <button type="button" class="chip-btn iptv-chip-btn" id="open-cast-modal-btn" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
+            <line x1="2" y1="20" x2="2.01" y2="20"/>
+          </svg>
+          <span id="utility-cast-label">Cast</span>
+        </button>
+        <button type="button" class="chip-btn iptv-chip-btn" id="btn-lights-off" aria-pressed="false" title="Dim surrounding UI for pure cinema focus">
+          Lights Off
+        </button>
+      </div>
+    </div>
+
+    <!-- Masthead -->
+    <header class="masthead iptv-masthead">
+      <div class="masthead-top">
+        <a href="/" class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 5L5 15.5L24 26L43 15.5L24 5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M5 24.5L24 35L43 24.5" stroke="#ffbe2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 33.5L24 44L43 33.5" stroke="#ff5238" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+          </svg>
+          <h1 class="brand-title">Remlap Labs</h1>
+        </a>
+        <div class="masthead-edition">
+          <div class="edition-location-line">
+            <span class="live-indicator iptv-live-beacon" aria-hidden="true"></span>
+            <strong id="iptv-masthead-clock">LIVE GUIDE · --:--</strong>
+          </div>
+          <div class="edition-source-row">
+            <span id="iptv-masthead-summary">48 Live Channels · 18 On-Demand Films · DVR Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/" class="nav-link">Front Page</a></li>
+          <li><a href="/radio" class="nav-link">Radio Player</a></li>
+          <li><a href="/iptv" class="nav-link is-active" aria-current="page">Remlap IPTV</a></li>
+          <li><a href="/projects" class="nav-link">Projects</a></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="gallery">Photo Gallery <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="comments">Comments <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="about">About <span class="nav-soon-tag">Soon</span></button></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="top" class="iptv-main">
+      <!-- Widescreen Broadcast Theater Stage + Live Program Inspector -->
+      <section class="theater-deck" id="theater-deck" aria-label="Remlap IPTV Cinema Stage">
+        <div class="theater-grid" id="theater-grid">
+          <!-- Primary 16:9 Video Screen + Transport + DVR Deck -->
+          <div class="screen-column">
+            <div class="video-viewport" id="video-viewport" tabindex="0" aria-label="Video player viewport">
+              <video
+                id="iptv-video"
+                class="iptv-video-el"
+                crossorigin="anonymous"
+                playsinline
+                webkit-playsinline
+                x-webkit-airplay="allow"
+                preload="auto"
+              ></video>
+
+              <!-- Top Video On-Screen Display (OSD) -->
+              <div class="osd-topbar" id="osd-topbar">
+                <div class="osd-channel-lockup">
+                  <span class="osd-ch-number" id="osd-ch-number">CH 101</span>
+                  <div class="osd-titles">
+                    <span class="osd-ch-name" id="osd-ch-name">ABC News Live</span>
+                    <span class="osd-show-title" id="osd-show-title">Loading live broadcast…</span>
+                  </div>
+                </div>
+                <div class="osd-badges">
+                  <span class="osd-rec-badge" id="stage-rec-indicator" hidden>
+                    <span class="rec-dot" aria-hidden="true"></span>
+                    <span id="stage-rec-timer">REC 00:00</span>
+                  </span>
+                  <span class="osd-cast-badge" id="stage-cast-indicator" hidden>CASTING</span>
+                  <span class="osd-tech-badge" id="osd-tech-badge">1080p · HLS</span>
+                  <button
+                    type="button"
+                    class="osd-star-btn"
+                    id="btn-stage-favorite"
+                    aria-label="Toggle favorite channel"
+                    title="Add or remove Favorite (F key)"
+                  >
+                    ★
+                  </button>
+                </div>
+              </div>
+
+              <!-- Numeric TV Remote Keypad OSD (e.g., typing 301) -->
+              <div class="osd-numpad-readout" id="osd-numpad-readout" hidden aria-live="polite">
+                CH <span id="osd-numpad-digits">---</span>
+              </div>
+
+              <!-- Tuning / Buffering Overlay -->
+              <div class="stage-overlay stage-overlay--loading" id="stage-loading-overlay">
+                <div class="tuning-ring" aria-hidden="true"></div>
+                <div class="tuning-label" id="stage-loading-title">Tuning CH 101 · ABC News Live</div>
+                <div class="tuning-sub" id="stage-loading-sub">Locking adaptive HLS broadcast stream…</div>
+              </div>
+
+              <!-- Stream Recovery / Error Overlay -->
+              <div class="stage-overlay stage-overlay--error" id="stage-error-overlay" hidden role="alert">
+                <div class="error-badge">SIGNAL INTERRUPTED</div>
+                <h3 class="error-heading" id="stage-error-title">Unable to lock stream directly</h3>
+                <p class="error-desc" id="stage-error-desc">
+                  This broadcaster may be temporarily busy or require edge relay routing.
+                </p>
+                <div class="error-actions">
+                  <button type="button" class="iptv-btn iptv-btn--amber" id="btn-error-relay">Route via Edge Relay</button>
+                  <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-error-retry">Retry</button>
+                  <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-error-next">Next Channel →</button>
+                </div>
+              </div>
+
+              <!-- Active Remote Cast Overlay -->
+              <div class="stage-overlay stage-overlay--cast" id="stage-cast-overlay" hidden>
+                <div class="cast-wave-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
+                    <line x1="2" y1="20" x2="2.01" y2="20"/>
+                  </svg>
+                </div>
+                <div class="cast-target-label" id="cast-overlay-target">Casting to Wireless Receiver</div>
+                <div class="cast-program-label" id="cast-overlay-program">CH 101 · ABC News Live</div>
+                <div class="error-actions">
+                  <button type="button" class="iptv-btn iptv-btn--amber" id="btn-cast-Manage">Cast Controls</button>
+                  <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-cast-disconnect">Stop Casting</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tactile Broadcast Transport & Live DVR Control Bar -->
+            <div class="player-control-bar" aria-label="Playback, timeshift, casting, and DVR controls">
+              <!-- Live DVR Timeshift / VOD Seek Scrubber -->
+              <div class="scrubber-row">
+                <button
+                  type="button"
+                  class="live-edge-btn"
+                  id="btn-go-live"
+                  data-edge="live"
+                  title="Snap back to live broadcast edge"
+                >
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span id="live-edge-label">LIVE</span>
+                </button>
+
+                <label for="video-seek-slider" class="sr-only">Seek or timeshift timeline</label>
+                <input
+                  type="range"
+                  id="video-seek-slider"
+                  class="seek-slider"
+                  min="0"
+                  max="1000"
+                  value="1000"
+                >
+
+                <span class="timecode-readout" id="video-timecode">LIVE · HD</span>
+              </div>
+
+              <!-- Primary Transport + DVR + Cast Controls -->
+              <div class="controls-main-row">
+                <div class="controls-left">
+                  <div class="ch-rocker" role="group" aria-label="Channel rocker">
+                    <button type="button" class="ctrl-btn" id="btn-ch-prev" title="Previous Channel (Up Arrow)">
+                      <span class="ctrl-mono">CH ▼</span>
+                    </button>
+                    <button type="button" class="ctrl-btn" id="btn-ch-next" title="Next Channel (Down Arrow)">
+                      <span class="ctrl-mono">CH ▲</span>
+                    </button>
+                  </div>
+
+                  <button type="button" class="ctrl-btn ctrl-btn--icon" id="btn-seek-back" aria-label="Rewind 15 seconds" title="Rewind 15s (J / ←)">
+                    <span class="ctrl-mono">-15s</span>
+                  </button>
+
+                  <button type="button" class="ctrl-btn ctrl-btn--play" id="btn-video-play" aria-label="Play or pause" title="Play / Pause (Space)">
+                    <svg class="svg-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 5.2v13.6L19 12 7.5 5.2z"/></svg>
+                    <svg class="svg-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 5h4v14h-4V5zm7 0h4v14h-4V5z"/></svg>
+                  </button>
+
+                  <button type="button" class="ctrl-btn ctrl-btn--icon" id="btn-seek-fwd" aria-label="Forward 30 seconds" title="Forward 30s (L / →)">
+                    <span class="ctrl-mono">+30s</span>
+                  </button>
+
+                  <div class="volume-cluster">
+                    <button type="button" class="ctrl-btn ctrl-btn--icon" id="btn-video-mute" aria-label="Mute or unmute" title="Mute (M)">
+                      <svg class="svg-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+                        <path d="M19 5a9.5 9.5 0 0 1 0 14"/>
+                      </svg>
+                      <svg class="svg-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <line x1="22" y1="9" x2="16" y2="15"/>
+                        <line x1="16" y1="9" x2="22" y2="15"/>
+                      </svg>
+                    </button>
+                    <label for="video-volume-slider" class="sr-only">Volume</label>
+                    <input type="range" id="video-volume-slider" class="iptv-volume-slider" min="0" max="100" value="85">
+                  </div>
+                </div>
+
+                <div class="controls-right">
+                  <!-- Instant DVR Recorder Cluster -->
+                  <div class="dvr-cluster">
+                    <button
+                      type="button"
+                      class="dvr-rec-btn"
+                      id="btn-dvr-record"
+                      aria-pressed="false"
+                      title="Start or stop instant DVR video recording (R)"
+                    >
+                      <span class="rec-dot" aria-hidden="true"></span>
+                      <span id="dvr-rec-btn-label">REC DVR</span>
+                    </button>
+                    <label for="dvr-duration-select" class="sr-only">DVR recording duration</label>
+                    <select id="dvr-duration-select" class="ctrl-select" title="Auto-stop DVR timer">
+                      <option value="0">Manual</option>
+                      <option value="15">15m Cap</option>
+                      <option value="30">30m Cap</option>
+                      <option value="60">60m Cap</option>
+                    </select>
+                  </div>
+
+                  <!-- VOD / DVR Speed Selector -->
+                  <label for="video-speed-select" class="sr-only">Playback speed</label>
+                  <select id="video-speed-select" class="ctrl-select" hidden title="Playback speed">
+                    <option value="0.75">0.75×</option>
+                    <option value="1" selected>1.0×</option>
+                    <option value="1.25">1.25×</option>
+                    <option value="1.5">1.5×</option>
+                    <option value="2">2.0×</option>
+                  </select>
+
+                  <!-- HLS Resolution Selector -->
+                  <label for="video-quality-select" class="sr-only">Stream quality</label>
+                  <select id="video-quality-select" class="ctrl-select" title="HLS Stream Quality">
+                    <option value="-1">Auto HD</option>
+                  </select>
+
+                  <!-- Cast Button -->
+                  <button type="button" class="ctrl-btn ctrl-btn--icon" id="btn-stage-cast" aria-label="Cast to TV or wireless screen" title="Cast to Chromecast, AirPlay, or Receiver">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
+                      <line x1="2" y1="20" x2="2.01" y2="20"/>
+                    </svg>
+                  </button>
+
+                  <!-- Picture-in-Picture -->
+                  <button type="button" class="ctrl-btn ctrl-btn--icon" id="btn-stage-pip" aria-label="Picture in Picture" title="Picture-in-Picture (P)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="2" y="4" width="20" height="16" rx="2"/>
+                      <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/>
+                    </svg>
+                  </button>
+
+                  <!-- Wide Theater Mode -->
+                  <button type="button" class="ctrl-btn ctrl-btn--icon" id="btn-stage-theater" aria-label="Toggle wide theater layout" aria-pressed="false" title="Toggle Wide Theater Mode (T)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="2" y="5" width="20" height="14" rx="2"/>
+                      <line x1="15" y1="5" x2="15" y2="19"/>
+                    </svg>
+                  </button>
+
+                  <!-- Fullscreen -->
+                  <button type="button" class="ctrl-btn ctrl-btn--icon" id="btn-stage-fullscreen" aria-label="Fullscreen" title="Fullscreen (F)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Inspector Column: Live Program Synopsis & Upcoming DVR Schedule -->
+          <aside class="inspector-column" id="stage-inspector" aria-label="Current program details and up next">
+            <div class="inspector-now-card">
+              <div class="inspector-kicker-row">
+                <span class="inspector-mode-pill" id="inspector-mode-pill">ON NOW</span>
+                <span class="inspector-cat-pill" id="inspector-cat-pill">News &amp; World</span>
+              </div>
+
+              <h2 class="inspector-title" id="inspector-program-title">ABC News Live Prime</h2>
+              <div class="inspector-subline" id="inspector-time-window">1:00 PM – 2:00 PM · Live HD</div>
+
+              <div class="inspector-progress-track" id="inspector-progress-wrap">
+                <div class="inspector-progress-fill" id="inspector-progress-fill" style="width: 35%"></div>
+              </div>
+
+              <p class="inspector-desc" id="inspector-program-desc">
+                Continuous breaking coverage, global correspondents, and live special reports streaming in 1080p HD.
+              </p>
+
+              <div class="inspector-action-row">
+                <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-inspector-fav">
+                  <span id="inspector-fav-icon">★</span>
+                  <span id="inspector-fav-text">Favorite</span>
+                </button>
+                <button type="button" class="iptv-btn iptv-btn--rec-soft" id="btn-inspector-rec">
+                  <span class="rec-dot" aria-hidden="true"></span>
+                  <span id="inspector-rec-text">Record Clip</span>
+                </button>
+                <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-inspector-cast">
+                  Cast
+                </button>
+              </div>
+            </div>
+
+            <div class="inspector-upnext-card" id="inspector-upnext-card">
+              <div class="upnext-header">
+                <span class="upnext-kicker" id="inspector-upnext-heading">UP NEXT ON THIS CHANNEL</span>
+                <span class="upnext-hint">Tap ⏱ to DVR</span>
+              </div>
+              <div class="upnext-list" id="inspector-up-next-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Pluto-Style Primary Mode Bar + Instant Search -->
+      <section class="studio-mode-bar" aria-label="IPTV sections and search">
+        <div class="mode-tabs" role="tablist" aria-label="Remlap IPTV Views">
+          <button type="button" class="mode-tab is-active" id="mode-tab-live" role="tab" aria-selected="true" data-iptv-view="live">
+            <span class="mode-tab-dot" aria-hidden="true"></span>
+            <span>Live TV Guide</span>
+            <span class="mode-count" id="count-live-channels">48</span>
+          </button>
+          <button type="button" class="mode-tab" id="mode-tab-vod" role="tab" aria-selected="false" data-iptv-view="vod">
+            <span>On Demand</span>
+            <span class="mode-count" id="count-vod-titles">18</span>
+          </button>
+          <button type="button" class="mode-tab" id="mode-tab-dvr" role="tab" aria-selected="false" data-iptv-view="dvr">
+            <span>DVR Library</span>
+            <span class="mode-count mode-count--rec" id="count-dvr-items">0</span>
+          </button>
+          <button type="button" class="mode-tab" id="mode-tab-discover" role="tab" aria-selected="false" data-iptv-view="discover">
+            <span>Global Directory</span>
+            <span class="mode-count">3k+</span>
+          </button>
+        </div>
+
+        <div class="mode-search-cluster">
+          <div class="quick-search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <label for="quick-channel-search" class="sr-only">Filter channels, shows, or movies</label>
+            <input
+              type="search"
+              id="quick-channel-search"
+              class="iptv-search-input"
+              placeholder="Filter channels, shows, or CH # (e.g. 301, Bob Ross, Sci-Fi)…"
+              autocomplete="off"
+            >
+          </div>
+          <button type="button" class="fav-filter-pill" id="btn-quick-fav-filter" aria-pressed="false">
+            ★ Favorites <span id="fav-pill-count">0</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           VIEW 1: LIVE TV — FAVORITES QUICK-SURF + PLUTO-STYLE EPG MATRIX
+           ================================================================== -->
+      <section class="iptv-view" id="view-live" aria-label="Live TV Channel Guide">
+        <!-- Favorites Quick-Surf Shelf -->
+        <div class="favorites-shelf" id="favorites-shelf">
+          <div class="shelf-header">
+            <div class="shelf-title-group">
+              <span class="shelf-star" aria-hidden="true">★</span>
+              <h2 class="shelf-title">Favorites Quick-Surf</h2>
+              <span class="shelf-meta" id="favorites-shelf-meta">Instant one-tap channel switching</span>
+            </div>
+            <button type="button" class="shelf-toggle-btn" id="btn-toggle-fav-shelf" aria-expanded="true">
+              Hide
+            </button>
+          </div>
+          <div class="favorites-rail" id="favorites-rail" role="list"></div>
+        </div>
+
+        <!-- Pluto-Style Electronic Program Guide (EPG) -->
+        <div class="epg-shell">
+          <div class="epg-toolbar">
+            <div class="epg-toolbar-left">
+              <span class="epg-kicker">LIVE ELECTRONIC PROGRAM GUIDE</span>
+              <span class="epg-active-cat-label" id="epg-active-cat-label">All Channels</span>
+            </div>
+            <div class="epg-toolbar-right">
+              <span class="epg-shortcuts-hint" aria-hidden="true">
+                <kbd>↑</kbd><kbd>↓</kbd> Surf · <kbd>0-9</kbd> Direct CH · <kbd>R</kbd> Record DVR
+              </span>
+              <div class="epg-time-nav" role="group" aria-label="Guide timeline navigation">
+                <button type="button" class="epg-nav-btn" id="epg-prev-time" title="Earlier slots">◀ -1h</button>
+                <button type="button" class="epg-nav-btn epg-nav-btn--now" id="epg-now-btn" title="Snap timeline to current live time">● NOW</button>
+                <button type="button" class="epg-nav-btn" id="epg-next-time" title="Upcoming schedule">+1h ▶</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="epg-workspace">
+            <!-- Left Pluto Category Sidebar -->
+            <nav class="epg-category-rail" id="epg-category-rail" aria-label="Channel categories"></nav>
+
+            <!-- Right Timeline + Channel Grid -->
+            <div class="epg-matrix-wrap" id="epg-matrix-wrap">
+              <!-- Sticky Time Header Row -->
+              <div class="epg-header-row" id="epg-header-row">
+                <div class="epg-corner-cell">CHANNEL</div>
+                <div class="epg-timeline-header" id="epg-time-ruler"></div>
+              </div>
+
+              <!-- Channel Schedule Rows + Live Needle -->
+              <div class="epg-body" id="epg-body">
+                <div class="epg-now-needle" id="epg-now-needle" aria-hidden="true">
+                  <span class="epg-now-cap"></span>
+                </div>
+                <div class="epg-rows" id="epg-rows" role="list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           VIEW 2: ON-DEMAND CINEMA & SPACE DOCUMENTARIES
+           ================================================================== -->
+      <section class="iptv-view" id="view-vod" hidden aria-label="On-Demand Movies and Documentaries">
+        <!-- Spotlight Feature Hero -->
+        <div class="vod-spotlight" id="vod-spotlight"></div>
+
+        <!-- VOD Genre Filter Strip -->
+        <div class="vod-filter-bar" id="vod-filter-bar" role="tablist" aria-label="On-Demand categories"></div>
+
+        <!-- VOD Poster Rows / Grid -->
+        <div class="vod-catalog" id="vod-catalog"></div>
+      </section>
+
+      <!-- ==================================================================
+           VIEW 3: CLOUD-EDGE DVR LIBRARY & SCHEDULED TIMERS
+           ================================================================== -->
+      <section class="iptv-view" id="view-dvr" hidden aria-label="DVR Recordings and Scheduled Timers">
+        <div class="dvr-dashboard-header">
+          <div class="dvr-status-card" id="dvr-status-card">
+            <div class="dvr-status-left">
+              <div class="dvr-tally-orb" id="dvr-tally-orb" aria-hidden="true"></div>
+              <div>
+                <div class="dvr-status-kicker" id="dvr-status-kicker">CLOUD-EDGE BROWSER DVR · INDEXEDDB</div>
+                <h2 class="dvr-status-title" id="dvr-status-title">Ready to Record Any Live Channel or Film</h2>
+                <p class="dvr-status-sub" id="dvr-status-sub">
+                  Hit <strong>REC DVR</strong> on the player to capture real playable video &amp; audio directly to persistent local storage, or schedule upcoming EPG shows.
+                </p>
+              </div>
+            </div>
+            <div class="dvr-status-actions">
+              <button type="button" class="dvr-rec-btn" id="btn-dvr-tab-record">
+                <span class="rec-dot" aria-hidden="true"></span>
+                <span id="dvr-tab-rec-label">Record Active Stream</span>
+              </button>
+              <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-open-schedule-modal">
+                + Schedule Timer
+              </button>
+            </div>
+          </div>
+
+          <div class="dvr-quota-bar">
+            <div class="dvr-quota-copy">
+              <strong id="dvr-storage-summary">0 Saved Recordings · 0.0 MB used</strong>
+              <span id="dvr-storage-quota">Persistent local IndexedDB vault · Zero cloud upload</span>
+            </div>
+            <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-dvr-clear-all" hidden>
+              Clear All Recordings
+            </button>
+          </div>
+        </div>
+
+        <!-- Recorded Video Vault -->
+        <div class="dvr-section">
+          <div class="dvr-section-head">
+            <h3 class="dvr-section-title">Recorded Programs</h3>
+            <span class="dvr-section-meta">Play instantly in theater stage or download .webm / .mp4</span>
+          </div>
+          <div class="dvr-recordings-grid" id="dvr-recordings-grid"></div>
+        </div>
+
+        <!-- Scheduled Upcoming Recordings -->
+        <div class="dvr-section">
+          <div class="dvr-section-head">
+            <h3 class="dvr-section-title">Scheduled Recording Timers</h3>
+            <span class="dvr-section-meta">Auto-tunes &amp; records when airing while Remlap IPTV is open</span>
+          </div>
+          <div class="dvr-scheduled-list" id="dvr-scheduled-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           VIEW 4: GLOBAL FREE-TO-AIR IPTV DIRECTORY (3,000+ CHANNELS)
+           ================================================================== -->
+      <section class="iptv-view" id="view-discover" hidden aria-label="Global Free-to-Air Channel Directory">
+        <div class="discover-header-card">
+          <div class="discover-header-top">
+            <div>
+              <p class="epg-kicker">WORLDWIDE FREE-TO-AIR INDEX · IPTV-ORG</p>
+              <h2 class="discover-title">Explore 3,000+ Public Live Streams</h2>
+              <p class="discover-sub">
+                Preview any global broadcast instantly or click <strong>+ Add to Guide</strong> to pin it as a permanent channel in your Pluto-style EPG lineup.
+              </p>
+            </div>
+            <div class="discover-count-badge" id="discover-total-label">Loading index…</div>
+          </div>
+
+          <form class="discover-search-row" id="discover-search-form">
+            <label for="discover-search-input" class="sr-only">Search global IPTV directory</label>
+            <input
+              type="search"
+              id="discover-search-input"
+              class="iptv-search-input discover-input"
+              placeholder="Search global channels by name, network, or country (e.g., NASA, France, Sports, Jazz)…"
+              autocomplete="off"
+            >
+            <button type="submit" class="iptv-btn iptv-btn--amber">Search Directory</button>
+          </form>
+
+          <div class="discover-cat-chips" id="discover-cat-chips" role="tablist" aria-label="Global directory categories"></div>
+        </div>
+
+        <div class="discover-grid" id="discover-grid" aria-live="polite">
+          <div class="iptv-empty-state">Select a category or search to browse thousands of live global feeds.</div>
+        </div>
+
+        <div class="discover-more-row" id="discover-more-row" hidden>
+          <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-discover-more">Load More Channels</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer iptv-footer">
+      <div class="footer-left">
+        <span class="footer-brand">Remlap Labs · Remlap IPTV Studio</span>
+        <span>Built on Cloudflare Workers · Adaptive HLS.js · Multi-Protocol Cast · Client-Side IndexedDB DVR</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Front Page</a>
+        <a href="/radio">Radio Player</a>
+        <a href="/projects">Projects</a>
+        <a href="mailto:hello@remlaplabs.com">hello@remlaplabs.com</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 1: MULTI-PROTOCOL CAST & WIRELESS TV HANDOFF HUB
+       ====================================================================== -->
+  <div class="modal-backdrop iptv-modal-backdrop" id="cast-modal" role="dialog" aria-modal="true" aria-labelledby="cast-modal-title">
+    <div class="modal-card iptv-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="epg-kicker">MULTI-SCREEN STREAMING</span>
+          <h2 class="modal-title" id="cast-modal-title">Cast &amp; Wireless TV Handoff</h2>
+        </div>
+        <button type="button" class="modal-close iptv-modal-close" id="close-cast-modal" aria-label="Close cast modal">✕</button>
+      </div>
+
+      <p class="modal-help">
+        Beam <strong id="cast-current-title">CH 101 · ABC News Live</strong> to a Chromecast, Apple AirPlay receiver, smart TV, second monitor, or mobile device.
+      </p>
+
+      <div class="cast-methods-grid">
+        <button type="button" class="cast-method-card" id="btn-cast-google">
+          <div class="cast-method-head">
+            <strong>Chromecast / Google Cast</strong>
+            <span class="cast-cap-pill" id="cap-google-cast">Checking…</span>
+          </div>
+          <p>Cast live HLS or On-Demand stream directly to Chromecast &amp; Google TV devices on your network.</p>
+        </button>
+
+        <button type="button" class="cast-method-card" id="btn-cast-airplay">
+          <div class="cast-method-head">
+            <strong>Apple AirPlay / Remote Playback</strong>
+            <span class="cast-cap-pill" id="cap-airplay">Checking…</span>
+          </div>
+          <p>Open your browser’s native AirPlay or W3C Remote Playback picker for Apple TV &amp; smart displays.</p>
+        </button>
+
+        <button type="button" class="cast-method-card" id="btn-cast-receiver-window">
+          <div class="cast-method-head">
+            <strong>Wireless Second-Screen Receiver</strong>
+            <span class="cast-cap-pill cast-cap-pill--ready" id="cap-receiver-win">Ready</span>
+          </div>
+          <p>Launch a clean, borderless TV Receiver window for an HDMI TV or external display — controlled live from this console.</p>
+        </button>
+
+        <button type="button" class="cast-method-card" id="btn-cast-vlc">
+          <div class="cast-method-head">
+            <strong>Open in External Player (VLC / IINA)</strong>
+            <span class="cast-cap-pill cast-cap-pill--ready">Direct URI</span>
+          </div>
+          <p>Hand off the direct broadcast stream to VLC Media Player or your OS media player.</p>
+        </button>
+      </div>
+
+      <div class="cast-handoff-box">
+        <div class="cast-qr-wrap" id="cast-qr-wrap" aria-label="QR code to open stream on phone or smart TV"></div>
+        <div class="cast-url-side">
+          <label for="cast-direct-url" class="field-label">Direct Stream URL (Smart TV / Apple TV / Mobile)</label>
+          <div class="search-row">
+            <input type="text" id="cast-direct-url" class="text-input mono-input iptv-input" readonly>
+            <button type="button" class="iptv-btn iptv-btn--amber" id="btn-copy-cast-url">Copy</button>
+          </div>
+          <p class="cast-status-msg" id="cast-status-msg">Scan QR code with your phone or tablet to watch on another screen immediately.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: EPG PROGRAM INSPECTOR & DVR TIMER SCHEDULER
+       ====================================================================== -->
+  <div class="modal-backdrop iptv-modal-backdrop" id="program-modal" role="dialog" aria-modal="true" aria-labelledby="program-modal-title">
+    <div class="modal-card iptv-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="epg-kicker" id="program-modal-kicker">PROGRAM DETAILS &amp; DVR</span>
+          <h2 class="modal-title" id="program-modal-title">Schedule Recording</h2>
+        </div>
+        <button type="button" class="modal-close iptv-modal-close" id="close-program-modal" aria-label="Close program modal">✕</button>
+      </div>
+
+      <div id="program-modal-info" class="program-modal-info">
+        <p class="program-modal-time" id="program-modal-time"></p>
+        <p class="program-modal-desc" id="program-modal-desc"></p>
+      </div>
+
+      <form id="dvr-schedule-form" class="iptv-form">
+        <div class="form-field">
+          <label for="sched-channel-select" class="field-label">Channel</label>
+          <select id="sched-channel-select" class="iptv-select-full"></select>
+        </div>
+        <div class="form-field-row">
+          <div class="form-field">
+            <label for="sched-start-select" class="field-label">Start When</label>
+            <select id="sched-start-select" class="iptv-select-full">
+              <option value="0">Immediately (Start Now)</option>
+              <option value="1">In 1 minute</option>
+              <option value="5">In 5 minutes</option>
+              <option value="15">In 15 minutes</option>
+              <option value="30">In 30 minutes</option>
+              <option value="60">In 60 minutes</option>
+              <option value="epg">At Scheduled Show Start</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="sched-duration-select" class="field-label">Record Duration</label>
+            <select id="sched-duration-select" class="iptv-select-full">
+              <option value="1">1 minute (Quick Clip)</option>
+              <option value="5">5 minutes</option>
+              <option value="15" selected>15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="sched-title-input" class="field-label">Program Label</label>
+          <input type="text" id="sched-title-input" class="text-input iptv-input" maxlength="100" required>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-program-tune-now">Tune Channel Now</button>
+          <button type="submit" class="dvr-rec-btn">
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span>Arm DVR Timer</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: IMPORT CUSTOM M3U PLAYLIST OR DIRECT STREAM URL
+       ====================================================================== -->
+  <div class="modal-backdrop iptv-modal-backdrop" id="m3u-modal" role="dialog" aria-modal="true" aria-labelledby="m3u-modal-title">
+    <div class="modal-card iptv-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="epg-kicker">CUSTOM LINEUP EXPANSION</span>
+          <h2 class="modal-title" id="m3u-modal-title">Import M3U Playlist or Stream URL</h2>
+        </div>
+        <button type="button" class="modal-close iptv-modal-close" id="close-m3u-modal" aria-label="Close M3U import modal">✕</button>
+      </div>
+
+      <p class="modal-help">
+        Add a single HLS (<code>.m3u8</code>) / MP4 stream, fetch a remote <code>.m3u</code> playlist URL, or paste raw <code>#EXTM3U</code> entries into your guide.
+      </p>
+
+      <form id="m3u-import-form" class="iptv-form">
+        <div class="form-field">
+          <label for="custom-iptv-url" class="field-label">Direct Stream URL or Remote .M3U Playlist URL</label>
+          <input
+            type="url"
+            id="custom-iptv-url"
+            class="text-input iptv-input"
+            placeholder="https://example.com/live/master.m3u8 or https://example.com/lineup.m3u"
+          >
+        </div>
+        <div class="form-field-row">
+          <div class="form-field">
+            <label for="custom-iptv-name" class="field-label">Channel Name (for single stream)</label>
+            <input type="text" id="custom-iptv-name" class="text-input iptv-input" placeholder="e.g., Local Weather Cam HD" maxlength="80">
+          </div>
+          <div class="form-field">
+            <label for="custom-iptv-cat" class="field-label">Category</label>
+            <input type="text" id="custom-iptv-cat" class="text-input iptv-input" placeholder="Custom" value="Custom" maxlength="40">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="custom-iptv-raw" class="field-label">Or Paste Raw #EXTM3U Playlist Text</label>
+          <textarea
+            id="custom-iptv-raw"
+            class="iptv-textarea"
+            rows="4"
+            placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Custom&quot;,My Live Channel&#10;https://..."
+          ></textarea>
+        </div>
+        <div class="m3u-import-status" id="m3u-import-status" hidden></div>
+        <div class="modal-actions-row">
+          <button type="button" class="iptv-btn iptv-btn--ghost" id="btn-clear-custom-channels">Reset Custom Channels</button>
+          <button type="submit" class="iptv-btn iptv-btn--amber">Import to Guide</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Roadmap Modal (Consistent across Remlap Labs) -->
+  <div class="modal-backdrop iptv-modal-backdrop" id="roadmap-modal" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-card iptv-modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="roadmap-modal-title">Upcoming Lab Sections</h2>
+        <button type="button" class="modal-close iptv-modal-close" id="close-roadmap-modal" aria-label="Close roadmap modal">✕</button>
+      </div>
+      <p class="modal-help">
+        Additional Remlap Labs pages currently planned in the workshop:
+      </p>
+      <div class="roadmap-list">
+        <div class="roadmap-item" data-roadmap-item="gallery">
+          <h4>Photo Gallery</h4>
+          <p>Curated photography archive with EXIF metadata, edge-optimized image delivery, and lightbox viewing.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="comments">
+          <h4>Comments &amp; Guestbook</h4>
+          <p>Lightweight, moderated community notes powered by Cloudflare D1 and Turnstile spam protection.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="about">
+          <h4>About</h4>
+          <p>The story behind Remlap Labs, technical stack notes, colophon, and contact channels.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="iptv-toast" id="iptv-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- HLS.js for adaptive .m3u8 playback & DVR timeshift buffer -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js" defer></script>
+  <!-- Google Cast Sender SDK (loaded non-blocking for Chromecast discovery) -->
+  <script src="https://www.gstatic.com/cv/js/sender/v1/cast_framework.js?loadCastFramework=1" async></script>
+  <script src="/iptv.js" defer></script>
+</body>
+</html>

@@ -1,4 +1,9 @@
 import { reverseGeocode, searchCities } from "./services/geocode";
+import {
+  fetchCustomM3uPlaylist,
+  fetchIptvDirectory,
+  relayIptvStream,
+} from "./services/iptv";
 import { buildEdgeTelemetry, resolveLocation } from "./services/location";
 import { fetchLocalNews } from "./services/news";
 import {
@@ -40,13 +45,25 @@ async function handleApiRoute(
   url: URL,
   ctx: ExecutionContext
 ): Promise<Response> {
+  const pathname = url.pathname;
+
+  if (pathname === "/api/iptv/stream" && request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...SECURITY_HEADERS,
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Range, Accept, Content-Type",
+      },
+    });
+  }
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     return jsonResponse({ error: "Method not allowed" }, 405, {
       Allow: "GET, HEAD",
     });
   }
-
-  const pathname = url.pathname;
 
   if (pathname === "/api/health") {
     return jsonResponse(
@@ -185,6 +202,54 @@ async function handleApiRoute(
       return jsonResponse({ error: "A valid public http(s) stream url is required" }, 400);
     }
     const relayed = await relayRadioStream(validated);
+    const headers = new Headers(relayed.headers);
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+      headers.set(key, value);
+    }
+    return new Response(relayed.body, {
+      status: relayed.status,
+      statusText: relayed.statusText,
+      headers,
+    });
+  }
+
+  if (pathname === "/api/iptv/channels") {
+    const category = url.searchParams.get("category") ?? "us";
+    const query = url.searchParams.get("q") ?? "";
+    const rawLimit = url.searchParams.get("limit");
+    const parsedLimit = rawLimit !== null && rawLimit.trim() !== "" ? Number(rawLimit) : NaN;
+    const rawOffset = url.searchParams.get("offset");
+    const parsedOffset = rawOffset !== null && rawOffset.trim() !== "" ? Number(rawOffset) : NaN;
+
+    const data = await fetchIptvDirectory(
+      {
+        category,
+        query,
+        limit: Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 60,
+        offset: Number.isFinite(parsedOffset) && parsedOffset >= 0 ? parsedOffset : 0,
+      },
+      ctx
+    );
+    return jsonResponse(data, 200, { "Cache-Control": "public, max-age=300" });
+  }
+
+  if (pathname === "/api/iptv/m3u") {
+    const rawUrl = url.searchParams.get("url") ?? "";
+    const validated = validateExternalStreamUrl(rawUrl);
+    if (!validated) {
+      return jsonResponse({ error: "A valid public http(s) playlist url is required" }, 400);
+    }
+    const result = await fetchCustomM3uPlaylist(validated);
+    return jsonResponse(result, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (pathname === "/api/iptv/stream") {
+    const rawUrl = url.searchParams.get("url") ?? "";
+    const validated = validateExternalStreamUrl(rawUrl);
+    if (!validated) {
+      return jsonResponse({ error: "A valid public http(s) stream url is required" }, 400);
+    }
+    const relayed = await relayIptvStream(validated, request);
     const headers = new Headers(relayed.headers);
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
       headers.set(key, value);
