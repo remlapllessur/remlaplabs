@@ -2328,9 +2328,64 @@ body.iptv-lights-off .theater-deck {
   color: var(--iptv-ink-muted);
 }
 
+.discover-on-now {
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: var(--iptv-ink-secondary);
+  padding: 0.38rem 0.54rem;
+  border-radius: 6px;
+  background: rgba(255, 190, 46, 0.08);
+  border-left: 2px solid var(--iptv-amber);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .discover-card-actions {
   display: flex;
-  gap: 0.45rem;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.discover-signal-btn {
+  padding: 0.42rem 0.62rem;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  background: var(--iptv-bg-elevated);
+  border: 1px solid var(--iptv-border-medium);
+  color: var(--iptv-ink-secondary);
+}
+
+.discover-signal-btn:hover {
+  border-color: var(--iptv-teal);
+  color: var(--iptv-teal);
+}
+
+.discover-signal-btn[data-signal="ok"] {
+  border-color: var(--iptv-emerald);
+  background: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+.discover-signal-btn[data-signal="dead"] {
+  border-color: var(--iptv-crimson);
+  background: var(--iptv-crimson-soft);
+  color: #ffd5cf;
+}
+
+.epg-remove-custom-btn {
+  font-size: 0.75rem;
+  color: var(--iptv-ink-muted);
+  padding: 0.18rem 0.3rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.epg-remove-custom-btn:hover {
+  color: var(--iptv-crimson);
+  background: var(--iptv-crimson-soft);
 }
 
 .discover-more-row {

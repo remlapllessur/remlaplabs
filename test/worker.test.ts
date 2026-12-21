@@ -2,11 +2,15 @@ import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare
 import { describe, expect, it } from "vitest";
 import { findNearestMarket } from "../src/markets";
 import {
+  buildPlutoMasterUrl,
+  extractPlutoChannelId,
   fetchCustomM3uPlaylist,
   fetchIptvDirectory,
+  fetchPlutoLiveGuide,
   parseM3uChannels,
   relayIptvStream,
   rewriteHlsManifest,
+  verifyIptvStream,
 } from "../src/services/iptv";
 import { fetchLocalNews, parseRssItems } from "../src/services/news";
 import {
@@ -658,6 +662,176 @@ https://jazz.example.org/live.m3u8
       feedMock
     );
     expect(custom.channels).toHaveLength(2);
+  });
+
+  it("extracts Pluto channel IDs, rewrites 2400+ char JWT manifests, and sniffs #EXTM3U bytes", async () => {
+    const modernMarvelsId = "65775d29dfed030008cb3db2";
+    const ancientAliensId = "6887a8fd8e92b5e0a7244e88";
+
+    expect(extractPlutoChannelId(new URL(`https://jmp2.uk/plu-${modernMarvelsId}.m3u8`))).toBe(
+      modernMarvelsId
+    );
+    expect(
+      extractPlutoChannelId(
+        new URL(
+          `https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/${ancientAliensId}/master.m3u8`
+        )
+      )
+    ).toBe(ancientAliensId);
+    // Already-signed v2 JWT URLs must NOT be re-extracted in an infinite loop
+    expect(
+      extractPlutoChannelId(
+        new URL(
+          `https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/v2/stitch/hls/channel/${ancientAliensId}/master.m3u8?jwt=eyJhbGciOiJIUzI1NiJ9`
+        )
+      )
+    ).toBeNull();
+
+    // Long 2,400-character JWT variant URLs must pass validateExternalStreamUrl (8 KB limit) & rewrite cleanly
+    const longJwt = "eyJhbGciOiJIUzI1NiJ9." + "a".repeat(2300) + ".sig";
+    const longVariantUrl = `https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/v2/stitch/hls/channel/${modernMarvelsId}/2851600/playlist.m3u8?jwt=${longJwt}`;
+    expect(validateExternalStreamUrl(longVariantUrl)).not.toBeNull();
+
+    const plutoVariantManifest = `#EXTM3U
+#EXT-X-VERSION:4
+#EXT-X-KEY:METHOD=AES-128,URI="https://siloh-ns1.plutotv.net/live/v1/prd/ModernMarvelsUS/0.key"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="English",URI="${longVariantUrl}"
+#EXTINF:5.0,
+https://siloh-ns1.plutotv.net/live/v1/prd/ModernMarvelsUS/seg-0001.ts
+`;
+    const rewrittenPluto = rewriteHlsManifest(
+      plutoVariantManifest,
+      new URL(
+        `https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/v2/stitch/hls/channel/${modernMarvelsId}/master.m3u8`
+      )
+    );
+    // Long .m3u8 audio/variant URI is proxied without blanking URI=""
+    expect(rewrittenPluto).toContain(
+      `URI="/api/iptv/stream?url=${encodeURIComponent(longVariantUrl)}"`
+    );
+    // siloh-*.plutotv.net .key and .ts assets stay direct CDN links (they serve ACAO: *)
+    expect(rewrittenPluto).toContain(
+      `URI="https://siloh-ns1.plutotv.net/live/v1/prd/ModernMarvelsUS/0.key"`
+    );
+    expect(rewrittenPluto).toContain(
+      "\nhttps://siloh-ns1.plutotv.net/live/v1/prd/ModernMarvelsUS/seg-0001.ts"
+    );
+
+    // First-chunk #EXTM3U byte-sniffing rewrites non-.m3u8 playlist URLs served as text/plain
+    const sniffMockFetch: typeof fetch = async () =>
+      new Response("#EXTM3U\n#EXTINF:6.0,\nchunk-01.ts\n", {
+        status: 200,
+        headers: { "Content-Type": "text/plain" },
+      });
+    const sniffed = await relayIptvStream(
+      new URL("https://stream.broadcaster.example/live/people-are-awesome/feed"),
+      new Request("https://remlaplabs.com/api/iptv/stream"),
+      sniffMockFetch
+    );
+    expect(sniffed.status).toBe(200);
+    expect(sniffed.headers.get("X-Remlap-Iptv-Relay")).toBe("hls-manifest");
+    const sniffedBody = await sniffed.text();
+    expect(sniffedBody).toContain(
+      `/api/iptv/stream?url=${encodeURIComponent("https://stream.broadcaster.example/live/people-are-awesome/chunk-01.ts")}`
+    );
+
+    // Transparent jmp2.uk -> Pluto v4 boot JWT stitcher upgrade
+    const plutoBootMock: typeof fetch = async (input) => {
+      const u = String(input);
+      if (u.startsWith("https://boot.pluto.tv/v4/start")) {
+        return new Response(
+          JSON.stringify({
+            sessionToken: "mock-jwt-token",
+            stitcherParams: "appName=web&deviceType=web",
+            servers: {
+              stitcher: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      expect(u).toContain(`/v2/stitch/hls/channel/${modernMarvelsId}/master.m3u8`);
+      expect(u).toContain("jwt=mock-jwt-token");
+      return new Response("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\n720p/playlist.m3u8\n", {
+        status: 200,
+        headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+      });
+    };
+
+    const masterUrl = await buildPlutoMasterUrl(modernMarvelsId, undefined, plutoBootMock);
+    expect(masterUrl.toString()).toContain("jwt=mock-jwt-token");
+
+    const upgradedRelay = await relayIptvStream(
+      new URL(`https://jmp2.uk/plu-${modernMarvelsId}.m3u8`),
+      new Request("https://remlaplabs.com/api/iptv/stream"),
+      plutoBootMock
+    );
+    expect(upgradedRelay.status).toBe(200);
+    const upgradedText = await upgradedRelay.text();
+    expect(upgradedText).toContain("720p%2Fplaylist.m3u8");
+  });
+
+  it("parses Pluto live EPG guide, probes stream health, and blocks invalid/SSRF requests", async () => {
+    const now = Date.now();
+    const startIso = new Date(now - 900000).toISOString();
+    const stopIso = new Date(now + 2700000).toISOString();
+
+    const plutoApiMock: typeof fetch = async () =>
+      new Response(
+        JSON.stringify([
+          {
+            _id: "65775d29dfed030008cb3db2",
+            name: "Modern Marvels by HISTORY",
+            number: 601,
+            category: "History + Science",
+            summary: "Engineering breakthroughs and industrial wonders.",
+            isStitched: true,
+            colorLogoPNG: { path: "https://images.pluto.tv/channels/65775d29dfed030008cb3db2/colorLogoPNG.png" },
+            timelines: [
+              {
+                start: startIso,
+                stop: stopIso,
+                title: "Modern Marvels",
+                episode: {
+                  name: "Bullet Trains",
+                  description: "High-speed rail engineering across Japan and Europe.",
+                },
+              },
+            ],
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+
+    const ctx = createExecutionContext();
+    const guide = await fetchPlutoLiveGuide(ctx, plutoApiMock);
+    expect(guide.channels).toHaveLength(1);
+    expect(guide.channels[0].timelines[0].title).toBe("Modern Marvels: Bullet Trains");
+
+    const dir = await fetchIptvDirectory({ category: "pluto", query: "bullet" }, ctx, plutoApiMock);
+    await waitOnExecutionContext(ctx);
+    expect(dir.total).toBe(1);
+    expect(dir.channels[0].onNowTitle).toBe("Modern Marvels: Bullet Trains");
+
+    const verifyOk = await verifyIptvStream(
+      new URL("https://mumbai-edge.smartplaytv.in/PeopleAreAwesome/index.m3u8"),
+      undefined,
+      async () =>
+        new Response("#EXTM3U\n#EXT-X-VERSION:3\n", {
+          status: 200,
+          headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+        })
+    );
+    expect(verifyOk.ok).toBe(true);
+    expect(verifyOk.isHls).toBe(true);
+
+    const badPluto = await SELF.fetch("https://remlaplabs.com/api/iptv/pluto/stream?id=not-hex");
+    expect(badPluto.status).toBe(400);
+
+    const badVerify = await SELF.fetch(
+      `https://remlaplabs.com/api/iptv/verify?url=${encodeURIComponent("http://127.0.0.1:8080/live.m3u8")}`
+    );
+    expect(badVerify.status).toBe(400);
   });
 });
 

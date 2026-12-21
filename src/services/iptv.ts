@@ -1,10 +1,19 @@
-import type { IptvChannel, IptvDirectoryResponse } from "../types";
+import type {
+  IptvChannel,
+  IptvDirectoryResponse,
+  IptvVerifyResult,
+  PlutoGuideChannel,
+  PlutoGuideResponse,
+  PlutoTimelineItem,
+} from "../types";
 import { validateExternalStreamUrl } from "./radio";
 
-const USER_AGENT = "RemlapLabsIPTV/2.0 (+https://remlaplabs.com)";
+const BROWSER_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const IPTV_CATEGORY_FEEDS: Record<string, string> = {
   us: "https://iptv-org.github.io/iptv/countries/us.m3u",
+  entertainment: "https://iptv-org.github.io/iptv/categories/entertainment.m3u",
   news: "https://iptv-org.github.io/iptv/categories/news.m3u",
   movies: "https://iptv-org.github.io/iptv/categories/movies.m3u",
   sports: "https://iptv-org.github.io/iptv/categories/sports.m3u",
@@ -13,6 +22,8 @@ const IPTV_CATEGORY_FEEDS: Record<string, string> = {
   comedy: "https://iptv-org.github.io/iptv/categories/comedy.m3u",
   classic: "https://iptv-org.github.io/iptv/categories/classic.m3u",
   animation: "https://iptv-org.github.io/iptv/categories/animation.m3u",
+  auto: "https://iptv-org.github.io/iptv/categories/auto.m3u",
+  outdoor: "https://iptv-org.github.io/iptv/categories/outdoor.m3u",
   music: "https://iptv-org.github.io/iptv/categories/music.m3u",
   weather: "https://iptv-org.github.io/iptv/categories/weather.m3u",
   relax: "https://iptv-org.github.io/iptv/categories/relax.m3u",
@@ -20,6 +31,33 @@ const IPTV_CATEGORY_FEEDS: Record<string, string> = {
 
 const MAX_MANIFEST_BYTES = 524288; // 512 KB bounded read for HLS/M3U manifests
 const MAX_REDIRECT_HOPS = 5;
+
+interface PlutoBootSession {
+  sessionToken: string;
+  stitcher: string;
+  stitcherParams: string;
+}
+
+interface RawPlutoApiChannel {
+  _id?: string;
+  name?: string;
+  number?: number;
+  category?: string;
+  summary?: string;
+  isStitched?: boolean;
+  colorLogoPNG?: { path?: string };
+  solidLogoPNG?: { path?: string };
+  logo?: { path?: string };
+  timelines?: Array<{
+    start?: string;
+    stop?: string;
+    title?: string;
+    episode?: {
+      name?: string;
+      description?: string;
+    };
+  }>;
+}
 
 function cleanText(value: unknown, maxLen = 140): string {
   if (typeof value !== "string") return "";
@@ -32,13 +70,59 @@ function extractAttr(extinfLine: string, attrName: string): string {
   return match ? cleanText(match[1], 400) : "";
 }
 
+function buildUpstreamHeaders(targetUrl: URL, extraHeaders: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = {
+    "User-Agent": BROWSER_USER_AGENT,
+    Accept: "*/*",
+    ...extraHeaders,
+  };
+  const host = targetUrl.hostname.toLowerCase();
+  if (host.endsWith(".pluto.tv") || host === "pluto.tv" || host.endsWith(".plutotv.net")) {
+    headers.Origin = "https://pluto.tv";
+    headers.Referer = "https://pluto.tv/";
+  }
+  return headers;
+}
+
+/**
+ * Extracts a 24-hex-char Pluto TV channel ID from legacy jmp2.uk redirectors
+ * or unauthenticated Pluto v1 master URLs (without touching signed v2 JWT URLs).
+ */
+export function extractPlutoChannelId(targetUrl: URL): string | null {
+  const host = targetUrl.hostname.toLowerCase();
+  if (host === "jmp2.uk" || host.endsWith(".jmp2.uk")) {
+    const m = targetUrl.pathname.match(/\/plu-([0-9a-f]{24})\.m3u8/i);
+    if (m) return m[1].toLowerCase();
+  }
+  if (
+    (host.endsWith(".pluto.tv") || host === "pluto.tv") &&
+    !targetUrl.searchParams.has("jwt")
+  ) {
+    const m = targetUrl.pathname.match(/\/channel\/([0-9a-f]{24})\/master\.m3u8/i);
+    if (m) return m[1].toLowerCase();
+  }
+  return null;
+}
+
 async function readBoundedBytes(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  maxBytes: number
+  maxBytes: number,
+  initialChunk?: Uint8Array
 ): Promise<{ bytes: Uint8Array; truncated: boolean }> {
   const chunks: Uint8Array[] = [];
   let total = 0;
   let truncated = false;
+
+  if (initialChunk && initialChunk.byteLength > 0) {
+    if (initialChunk.byteLength > maxBytes) {
+      chunks.push(initialChunk.subarray(0, maxBytes));
+      total = maxBytes;
+      truncated = true;
+    } else {
+      chunks.push(initialChunk);
+      total = initialChunk.byteLength;
+    }
+  }
 
   while (total < maxBytes) {
     const { done, value } = await reader.read();
@@ -61,6 +145,237 @@ async function readBoundedBytes(
     offset += chunk.byteLength;
   }
   return { bytes: out, truncated };
+}
+
+function startsWithExtM3u(chunk: Uint8Array): boolean {
+  // Skip UTF-8 BOM and leading ASCII whitespace
+  let idx = 0;
+  if (
+    chunk.byteLength >= 3 &&
+    chunk[0] === 0xef &&
+    chunk[1] === 0xbb &&
+    chunk[2] === 0xbf
+  ) {
+    idx = 3;
+  }
+  while (
+    idx < chunk.byteLength &&
+    (chunk[idx] === 0x20 || chunk[idx] === 0x09 || chunk[idx] === 0x0a || chunk[idx] === 0x0d)
+  ) {
+    idx++;
+  }
+  // "#EXTM3U" = [0x23, 0x45, 0x58, 0x54, 0x4d, 0x33, 0x55]
+  const sig = [0x23, 0x45, 0x58, 0x54, 0x4d, 0x33, 0x55];
+  if (chunk.byteLength - idx < sig.length) return false;
+  for (let i = 0; i < sig.length; i++) {
+    if (chunk[idx + i] !== sig[i]) return false;
+  }
+  return true;
+}
+
+/* ---------- Pluto TV v4 Boot JWT Session & Live Guide ---------- */
+
+async function getPlutoBootSession(
+  channelId: string,
+  ctx?: ExecutionContext,
+  fetchFn: typeof fetch = fetch
+): Promise<PlutoBootSession> {
+  const cache = caches.default;
+  const cacheKey = new Request("https://cache.remlaplabs.internal/iptv/pluto-boot-session-v4");
+
+  if (fetchFn === fetch) {
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      const parsed = (await cached.json()) as PlutoBootSession;
+      if (parsed?.sessionToken && parsed?.stitcher) {
+        return parsed;
+      }
+    }
+  }
+
+  const clientId = crypto.randomUUID();
+  const bootUrl = new URL("https://boot.pluto.tv/v4/start");
+  bootUrl.searchParams.set("appName", "web");
+  bootUrl.searchParams.set("appVersion", "8.0.0");
+  bootUrl.searchParams.set("deviceVersion", "131.0.0");
+  bootUrl.searchParams.set("deviceModel", "web");
+  bootUrl.searchParams.set("deviceMake", "chrome");
+  bootUrl.searchParams.set("deviceType", "web");
+  bootUrl.searchParams.set("clientID", clientId);
+  bootUrl.searchParams.set("clientModelNumber", "1.0.0");
+  bootUrl.searchParams.set("channelID", channelId);
+  bootUrl.searchParams.set("serverSideAds", "false");
+
+  const { response } = await fetchWithValidatedRedirects(
+    bootUrl,
+    buildUpstreamHeaders(bootUrl),
+    7000,
+    fetchFn
+  );
+
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`Pluto boot endpoint returned HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    sessionToken?: string;
+    stitcherParams?: string;
+    servers?: { stitcher?: string };
+  };
+
+  if (!data.sessionToken) {
+    throw new Error("Pluto boot response missing sessionToken");
+  }
+
+  const session: PlutoBootSession = {
+    sessionToken: data.sessionToken,
+    stitcher:
+      data.servers?.stitcher ||
+      "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv",
+    stitcherParams:
+      data.stitcherParams ||
+      `advertisingId=&appName=web&appVersion=8.0.0&deviceDNT=0&deviceId=${clientId}&deviceMake=chrome&deviceModel=web&deviceType=web&deviceVersion=131.0.0&serverSideAds=false`,
+  };
+
+  if (fetchFn === fetch && ctx) {
+    const cacheRes = new Response(JSON.stringify(session), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=1200", // 20-minute JWT cache
+      },
+    });
+    ctx.waitUntil(cache.put(cacheKey, cacheRes));
+  }
+
+  return session;
+}
+
+export async function buildPlutoMasterUrl(
+  channelId: string,
+  ctx?: ExecutionContext,
+  fetchFn: typeof fetch = fetch
+): Promise<URL> {
+  if (!/^[0-9a-f]{24}$/i.test(channelId)) {
+    throw new Error("Invalid Pluto channel identifier");
+  }
+  const cleanId = channelId.toLowerCase();
+  const boot = await getPlutoBootSession(cleanId, ctx, fetchFn);
+  const stitcherBase = boot.stitcher.replace(/\/+$/, "");
+  const full = `${stitcherBase}/v2/stitch/hls/channel/${cleanId}/master.m3u8?${boot.stitcherParams}&jwt=${encodeURIComponent(boot.sessionToken)}&masterJWTPassthrough=true`;
+  const validated = validateExternalStreamUrl(full);
+  if (!validated) {
+    throw new Error("Constructed Pluto stitcher URL failed validation");
+  }
+  return validated;
+}
+
+export async function fetchPlutoLiveGuide(
+  ctx: ExecutionContext,
+  fetchFn: typeof fetch = fetch
+): Promise<PlutoGuideResponse> {
+  const cache = caches.default;
+  const bucket30m = Math.floor(Date.now() / 300000); // 5-minute edge cache bucket
+  const cacheKey = new Request(`https://cache.remlaplabs.internal/iptv/pluto-guide/${bucket30m}`);
+
+  if (fetchFn === fetch) {
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      return (await cached.json()) as PlutoGuideResponse;
+    }
+  }
+
+  const now = Date.now();
+  const startIso = new Date(now - 30 * 60000).toISOString();
+  const stopIso = new Date(now + 4 * 3600000).toISOString();
+  const apiUrl = new URL("https://api.pluto.tv/v2/channels");
+  apiUrl.searchParams.set("start", startIso);
+  apiUrl.searchParams.set("stop", stopIso);
+
+  const { response } = await fetchWithValidatedRedirects(
+    apiUrl,
+    buildUpstreamHeaders(apiUrl),
+    9000,
+    fetchFn
+  );
+
+  if (!response.ok) {
+    await response.body?.cancel();
+    return { channels: [], fetchedAt: new Date().toISOString() };
+  }
+
+  const rawChannels = (await response.json()) as RawPlutoApiChannel[];
+  const channels: PlutoGuideChannel[] = [];
+
+  for (const raw of Array.isArray(rawChannels) ? rawChannels : []) {
+    const plutoId = cleanText(raw._id, 32).toLowerCase();
+    if (!/^[0-9a-f]{24}$/.test(plutoId)) continue;
+    if (raw.isStitched === false) continue;
+
+    const name = cleanText(raw.name, 96);
+    if (!name) continue;
+    const number = typeof raw.number === "number" && raw.number > 0 ? raw.number : 0;
+    if (number <= 0) continue;
+
+    const rawLogo =
+      raw.colorLogoPNG?.path || raw.solidLogoPNG?.path || raw.logo?.path || "";
+    const httpsLogo = rawLogo.startsWith("http://")
+      ? `https://${rawLogo.slice(7)}`
+      : rawLogo;
+    const logo =
+      httpsLogo.startsWith("https://") && validateExternalStreamUrl(httpsLogo)
+        ? httpsLogo
+        : null;
+
+    const timelines: PlutoTimelineItem[] = [];
+    for (const tl of Array.isArray(raw.timelines) ? raw.timelines.slice(0, 8) : []) {
+      const startMs = tl.start ? Date.parse(tl.start) : NaN;
+      const endMs = tl.stop ? Date.parse(tl.stop) : NaN;
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) continue;
+      const showTitle = cleanText(tl.title, 110) || name;
+      const epName = cleanText(tl.episode?.name, 110);
+      const combinedTitle =
+        epName && epName.toLowerCase() !== showTitle.toLowerCase()
+          ? `${showTitle}: ${epName}`
+          : showTitle;
+      timelines.push({
+        title: combinedTitle,
+        episodeTitle: epName || null,
+        description: cleanText(tl.episode?.description || raw.summary, 280),
+        startMs,
+        endMs,
+      });
+    }
+
+    channels.push({
+      plutoId,
+      number,
+      name,
+      category: cleanText(raw.category, 48) || "Entertainment",
+      summary: cleanText(raw.summary, 240),
+      logo,
+      timelines,
+    });
+  }
+
+  channels.sort((a, b) => a.number - b.number);
+
+  const payload: PlutoGuideResponse = {
+    channels,
+    fetchedAt: new Date().toISOString(),
+  };
+
+  if (fetchFn === fetch) {
+    const toCache = new Response(JSON.stringify(payload), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+      },
+    });
+    ctx.waitUntil(cache.put(cacheKey, toCache));
+  }
+
+  return payload;
 }
 
 /* ---------- M3U Playlist Parser ---------- */
@@ -101,6 +416,12 @@ export function parseM3uChannels(
       continue;
     }
 
+    // Skip raw bare-IP MPEG-TS streams that frequently time out in browsers
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(validated.hostname) && /\.ts(\?|$)/i.test(validated.pathname)) {
+      pendingExtinf = null;
+      continue;
+    }
+
     const normalizedKey = validated.toString().replace(/\/+$/, "");
     if (seenUrls.has(normalizedKey)) {
       pendingExtinf = null;
@@ -110,7 +431,6 @@ export function parseM3uChannels(
     const meta = pendingExtinf ?? "";
     pendingExtinf = null;
 
-    // Skip streams explicitly flagged offline or geo-restricted in iptv-org metadata
     if (/\[Geo-blocked\]/i.test(meta) || /\[Not 24\/7\]/i.test(meta)) {
       continue;
     }
@@ -144,6 +464,7 @@ export function parseM3uChannels(
 
     const countryMatch = tvgId.match(/\.([a-z]{2})(?:@|$)/i);
     const country = countryMatch ? countryMatch[1].toUpperCase() : "";
+    const plutoId = extractPlutoChannelId(validated);
 
     seenUrls.add(normalizedKey);
     channels.push({
@@ -155,6 +476,7 @@ export function parseM3uChannels(
       resolution,
       country,
       isHttps,
+      plutoId,
     });
   }
 
@@ -174,6 +496,17 @@ function buildProxyUri(rawUri: string, baseManifestUrl: URL, proxyPath: string):
   }
   const validated = validateExternalStreamUrl(resolved.toString());
   if (!validated) return "";
+
+  // Optimization: Pluto's siloh-*.plutotv.net media/key CDN natively serves Access-Control-Allow-Origin: *,
+  // so non-manifest (.ts / .key) assets can stream directly from Pluto's CDN at full bitrate while keeping <video crossorigin="anonymous"> CORS-clean!
+  const host = validated.hostname.toLowerCase();
+  if (
+    host.endsWith(".plutotv.net") &&
+    !/\.m3u8(\?|$)/i.test(validated.pathname)
+  ) {
+    return validated.toString();
+  }
+
   return `${proxyPath}?url=${encodeURIComponent(validated.toString())}`;
 }
 
@@ -193,7 +526,6 @@ export function rewriteHlsManifest(
     }
 
     if (trimmed.startsWith("#")) {
-      // Rewrite URI="..." inside #EXT-X-KEY, #EXT-X-MAP, #EXT-X-MEDIA, #EXT-X-I-FRAME-STREAM-INF
       if (trimmed.includes('URI="')) {
         const rewrittenTag = line.replace(/URI="([^"]+)"/g, (_full, uriVal: string) => {
           const proxied = buildProxyUri(uriVal, baseManifestUrl, proxyPath);
@@ -206,7 +538,6 @@ export function rewriteHlsManifest(
       continue;
     }
 
-    // Non-comment line is a segment or variant playlist URI
     const proxied = buildProxyUri(trimmed, baseManifestUrl, proxyPath);
     if (proxied) {
       out.push(proxied);
@@ -235,7 +566,7 @@ async function fetchWithValidatedRedirects(
     try {
       res = await fetchFn(currentUrl.toString(), {
         method: "GET",
-        headers,
+        headers: buildUpstreamHeaders(currentUrl, headers),
         redirect: "manual",
         signal: controller?.signal,
       });
@@ -263,7 +594,6 @@ async function fetchWithValidatedRedirects(
       continue;
     }
 
-    // Also guard in case a custom mock fetch followed redirects automatically
     if (res.url) {
       const validatedFinal = validateExternalStreamUrl(res.url);
       if (!validatedFinal) {
@@ -279,7 +609,7 @@ async function fetchWithValidatedRedirects(
   throw new Error("Too many upstream redirects");
 }
 
-/* ---------- Global Free-to-Air IPTV Directory (iptv-org) ---------- */
+/* ---------- Global Free-to-Air & Pluto TV Directory ---------- */
 
 export async function fetchIptvDirectory(
   options: {
@@ -291,14 +621,54 @@ export async function fetchIptvDirectory(
   ctx: ExecutionContext,
   fetchFn: typeof fetch = fetch
 ): Promise<IptvDirectoryResponse> {
-  const categoryKey =
-    options.category && IPTV_CATEGORY_FEEDS[options.category.toLowerCase()]
-      ? options.category.toLowerCase()
-      : "us";
-  const feedUrl = IPTV_CATEGORY_FEEDS[categoryKey];
+  const requestedCat = (options.category ?? "pluto").toLowerCase();
   const query = cleanText(options.query ?? "", 80);
   const limit = Math.min(120, Math.max(1, options.limit ?? 60));
   const offset = Math.max(0, options.offset ?? 0);
+
+  // Primary Verified Catalog: Live Pluto TV 470+ FAST Channels with Live EPG!
+  if (requestedCat === "pluto") {
+    const guide = await fetchPlutoLiveGuide(ctx, fetchFn);
+    const now = Date.now();
+    let mapped: IptvChannel[] = guide.channels.map((ch) => {
+      const activeSlot =
+        ch.timelines.find((t) => now >= t.startMs && now < t.endMs) ?? ch.timelines[0];
+      return {
+        id: `pluto-${ch.plutoId}`,
+        name: ch.name,
+        streamUrl: `https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/${ch.plutoId}/master.m3u8`,
+        logo: ch.logo,
+        category: ch.category,
+        resolution: "HD",
+        country: "US",
+        isHttps: true,
+        plutoId: ch.plutoId,
+        onNowTitle: activeSlot ? activeSlot.title : null,
+        onNowDesc: activeSlot ? activeSlot.description : ch.summary,
+      };
+    });
+
+    if (query) {
+      const qLower = query.toLowerCase();
+      mapped = mapped.filter(
+        (ch) =>
+          ch.name.toLowerCase().includes(qLower) ||
+          ch.category.toLowerCase().includes(qLower) ||
+          (ch.onNowTitle && ch.onNowTitle.toLowerCase().includes(qLower))
+      );
+    }
+
+    return {
+      channels: mapped.slice(offset, offset + limit),
+      category: "pluto",
+      query,
+      total: mapped.length,
+      fetchedAt: guide.fetchedAt,
+    };
+  }
+
+  const categoryKey = IPTV_CATEGORY_FEEDS[requestedCat] ? requestedCat : "us";
+  const feedUrl = IPTV_CATEGORY_FEEDS[categoryKey];
 
   const cache = caches.default;
   const cacheKey = new Request(`https://cache.remlaplabs.internal/iptv/feed/${categoryKey}`);
@@ -314,7 +684,7 @@ export async function fetchIptvDirectory(
   if (m3uText === null) {
     const { response } = await fetchWithValidatedRedirects(
       new URL(feedUrl),
-      { "User-Agent": USER_AGENT, Accept: "text/plain, audio/x-mpegurl, */*" },
+      { Accept: "text/plain, audio/x-mpegurl, */*" },
       8000,
       fetchFn
     );
@@ -332,7 +702,6 @@ export async function fetchIptvDirectory(
 
     const reader = response.body.getReader();
     try {
-      // Read up to 1.5 MB of public iptv-org category M3U index
       const { bytes } = await readBoundedBytes(reader, 1572864);
       m3uText = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
     } finally {
@@ -386,7 +755,7 @@ export async function fetchCustomM3uPlaylist(
 ): Promise<{ channels: IptvChannel[]; url: string }> {
   const { response, finalUrl } = await fetchWithValidatedRedirects(
     targetUrl,
-    { "User-Agent": USER_AGENT, Accept: "application/vnd.apple.mpegurl, audio/x-mpegurl, text/plain, */*" },
+    { Accept: "application/vnd.apple.mpegurl, audio/x-mpegurl, text/plain, */*" },
     7000,
     fetchFn
   );
@@ -405,11 +774,7 @@ export async function fetchCustomM3uPlaylist(
     await reader.cancel().catch(() => undefined);
   }
 
-  // If it's a single HLS master/media stream rather than a multi-channel M3U list, wrap it as 1 channel
-  if (
-    /#EXT-X-STREAM-INF/i.test(text) ||
-    /#EXT-X-TARGETDURATION/i.test(text)
-  ) {
+  if (/#EXT-X-STREAM-INF/i.test(text) || /#EXT-X-TARGETDURATION/i.test(text)) {
     const fallbackName =
       finalUrl.pathname
         .split("/")
@@ -440,18 +805,109 @@ export async function fetchCustomM3uPlaylist(
   };
 }
 
+/* ---------- Live Signal Health Probe ---------- */
+
+export async function verifyIptvStream(
+  targetUrl: URL,
+  ctx?: ExecutionContext,
+  fetchFn: typeof fetch = fetch
+): Promise<IptvVerifyResult> {
+  try {
+    const plutoId = extractPlutoChannelId(targetUrl);
+    const effectiveUrl = plutoId
+      ? await buildPlutoMasterUrl(plutoId, ctx, fetchFn)
+      : targetUrl;
+
+    const { response } = await fetchWithValidatedRedirects(effectiveUrl, {}, 4500, fetchFn);
+    const ct = response.headers.get("content-type");
+    if (!response.ok || !response.body) {
+      await response.body?.cancel();
+      return {
+        ok: false,
+        isHls: false,
+        status: response.status,
+        contentType: ct,
+        reason: `HTTP ${response.status}`,
+      };
+    }
+
+    const reader = response.body.getReader();
+    let isHls = false;
+    let hasBytes = false;
+    try {
+      const { bytes } = await readBoundedBytes(reader, 1024);
+      hasBytes = bytes.byteLength > 0;
+      isHls = startsWithExtM3u(bytes);
+    } finally {
+      await reader.cancel().catch(() => undefined);
+    }
+
+    const isMedia =
+      isHls ||
+      Boolean(ct && /^(video|audio)\//i.test(ct)) ||
+      (hasBytes && response.status === 200);
+
+    return {
+      ok: isMedia,
+      isHls,
+      status: response.status,
+      contentType: ct,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      isHls: false,
+      status: 0,
+      contentType: null,
+      reason: err instanceof Error ? err.message : "Timeout or unreachable",
+    };
+  }
+}
+
 /* ---------- Edge HLS Manifest & Video Segment CORS Relay ---------- */
+
+export async function relayPlutoChannelStream(
+  channelId: string,
+  request: Request,
+  ctx?: ExecutionContext,
+  fetchFn: typeof fetch = fetch
+): Promise<Response> {
+  try {
+    const masterUrl = await buildPlutoMasterUrl(channelId, ctx, fetchFn);
+    return relayIptvStream(masterUrl, request, ctx, fetchFn);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Pluto stream unavailable";
+    return new Response(JSON.stringify({ error: message }), {
+      status: 502,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
+}
 
 export async function relayIptvStream(
   targetUrl: URL,
   request: Request,
-  fetchFn: typeof fetch = fetch
+  ctxOrFetch?: ExecutionContext | typeof fetch,
+  maybeFetch: typeof fetch = fetch
 ): Promise<Response> {
-  const upstreamHeaders: Record<string, string> = {
-    "User-Agent": USER_AGENT,
-    Accept: "*/*",
-  };
+  const ctx = typeof ctxOrFetch === "function" ? undefined : ctxOrFetch;
+  const fetchFn = typeof ctxOrFetch === "function" ? ctxOrFetch : maybeFetch;
 
+  // Transparently upgrade jmp2.uk/plu-<id>.m3u8 & legacy Pluto v1 links into authenticated Pluto v4 JWT streams!
+  const detectedPlutoId = extractPlutoChannelId(targetUrl);
+  let effectiveTarget = targetUrl;
+  if (detectedPlutoId) {
+    try {
+      effectiveTarget = await buildPlutoMasterUrl(detectedPlutoId, ctx, fetchFn);
+    } catch {
+      effectiveTarget = targetUrl;
+    }
+  }
+
+  const upstreamHeaders: Record<string, string> = {};
   const rangeHeader = request.headers.get("range");
   if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader.trim())) {
     upstreamHeaders.Range = rangeHeader.trim();
@@ -460,7 +916,12 @@ export async function relayIptvStream(
   let response: Response;
   let finalUrl: URL;
   try {
-    const result = await fetchWithValidatedRedirects(targetUrl, upstreamHeaders, null, fetchFn);
+    const result = await fetchWithValidatedRedirects(
+      effectiveTarget,
+      upstreamHeaders,
+      null,
+      fetchFn
+    );
     response = result.response;
     finalUrl = result.finalUrl;
   } catch (err) {
@@ -491,46 +952,107 @@ export async function relayIptvStream(
 
   const contentType = response.headers.get("content-type") ?? "application/octet-stream";
   const lowerCt = contentType.toLowerCase();
-  const isLikelyHlsManifest =
-    lowerCt.includes("mpegurl") ||
-    /\.m3u8(\?|$)/i.test(finalUrl.pathname) ||
-    /\.m3u8(\?|$)/i.test(targetUrl.pathname);
 
-  if (isLikelyHlsManifest) {
+  // Fast-path binary pass-through for explicit video/* or audio/* (except audio/x-mpegurl / audio/mpegurl!)
+  const isExplicitBinaryMedia =
+    (lowerCt.startsWith("video/") || lowerCt.startsWith("audio/")) &&
+    !lowerCt.includes("mpegurl");
+
+  if (!isExplicitBinaryMedia) {
+    // Peek first chunk to detect #EXTM3U regardless of URL extension or misconfigured Content-Type!
     const reader = response.body.getReader();
-    let manifestText = "";
-    try {
-      const { bytes } = await readBoundedBytes(reader, MAX_MANIFEST_BYTES);
-      manifestText = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    } finally {
-      await reader.cancel().catch(() => undefined);
-    }
+    const firstRead = await reader.read();
 
-    if (manifestText.trimStart().startsWith("#EXTM3U")) {
-      const rewritten = rewriteHlsManifest(manifestText, finalUrl, "/api/iptv/stream");
-      return new Response(rewritten, {
+    if (firstRead.done || !firstRead.value) {
+      await reader.cancel().catch(() => undefined);
+      return new Response("", {
         status: 200,
         headers: {
-          "Content-Type": "application/vnd.apple.mpegurl; charset=utf-8",
-          "Cache-Control": "no-store",
+          "Content-Type": contentType,
           "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-          "X-Remlap-Iptv-Relay": "hls-manifest",
         },
       });
     }
 
-    return new Response(manifestText, {
-      status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "no-store",
-        "Access-Control-Allow-Origin": "*",
+    const firstChunk = firstRead.value;
+    if (
+      startsWithExtM3u(firstChunk) ||
+      lowerCt.includes("mpegurl") ||
+      /\.m3u8(\?|$)/i.test(finalUrl.pathname)
+    ) {
+      let manifestText = "";
+      try {
+        const { bytes } = await readBoundedBytes(reader, MAX_MANIFEST_BYTES, firstChunk);
+        manifestText = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      } finally {
+        await reader.cancel().catch(() => undefined);
+      }
+
+      if (manifestText.trimStart().startsWith("#EXTM3U")) {
+        const rewritten = rewriteHlsManifest(manifestText, finalUrl, "/api/iptv/stream");
+        return new Response(rewritten, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/vnd.apple.mpegurl; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+            "X-Remlap-Iptv-Relay": "hls-manifest",
+          },
+        });
+      }
+
+      return new Response(manifestText, {
+        status: 200,
+        headers: {
+          "Content-Type": contentType,
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
+    }
+
+    // Not an #EXTM3U manifest (e.g. application/octet-stream .ts segment or 16-byte AES .key):
+    // Reconstruct zero-buffering ReadableStream yielding firstChunk followed by remaining reader chunks!
+    let pushedFirst = false;
+    const passthroughStream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (!pushedFirst) {
+          pushedFirst = true;
+          controller.enqueue(firstChunk);
+          return;
+        }
+        const { done, value } = await reader.read();
+        if (done) {
+          controller.close();
+        } else if (value) {
+          controller.enqueue(value);
+        }
       },
+      async cancel() {
+        await reader.cancel().catch(() => undefined);
+      },
+    });
+
+    const outHeaders = new Headers({
+      "Content-Type": contentType,
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, Content-Type",
+      "Cache-Control": "public, max-age=30",
+      "X-Remlap-Iptv-Relay": "media-stream",
+    });
+    for (const h of ["content-length", "content-range", "accept-ranges"]) {
+      const val = response.headers.get(h);
+      if (val) outHeaders.set(h, val);
+    }
+    return new Response(passthroughStream, {
+      status: response.status,
+      headers: outHeaders,
     });
   }
 
-  // Binary media segment (.ts, .m4s, .aac) or On-Demand MP4/WebM stream: pipe ReadableStream directly without buffering!
+  // Explicit video/* or audio/* media stream (e.g. video/mp2t or video/mp4): pipe directly!
   const outHeaders = new Headers({
     "Content-Type": contentType,
     "Access-Control-Allow-Origin": "*",

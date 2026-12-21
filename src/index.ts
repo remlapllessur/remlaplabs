@@ -2,7 +2,10 @@ import { reverseGeocode, searchCities } from "./services/geocode";
 import {
   fetchCustomM3uPlaylist,
   fetchIptvDirectory,
+  fetchPlutoLiveGuide,
   relayIptvStream,
+  relayPlutoChannelStream,
+  verifyIptvStream,
 } from "./services/iptv";
 import { buildEdgeTelemetry, resolveLocation } from "./services/location";
 import { fetchLocalNews } from "./services/news";
@@ -47,7 +50,10 @@ async function handleApiRoute(
 ): Promise<Response> {
   const pathname = url.pathname;
 
-  if (pathname === "/api/iptv/stream" && request.method === "OPTIONS") {
+  if (
+    (pathname === "/api/iptv/stream" || pathname.startsWith("/api/iptv/pluto/stream")) &&
+    request.method === "OPTIONS"
+  ) {
     return new Response(null, {
       status: 204,
       headers: {
@@ -214,7 +220,7 @@ async function handleApiRoute(
   }
 
   if (pathname === "/api/iptv/channels") {
-    const category = url.searchParams.get("category") ?? "us";
+    const category = url.searchParams.get("category") ?? "pluto";
     const query = url.searchParams.get("q") ?? "";
     const rawLimit = url.searchParams.get("limit");
     const parsedLimit = rawLimit !== null && rawLimit.trim() !== "" ? Number(rawLimit) : NaN;
@@ -233,6 +239,41 @@ async function handleApiRoute(
     return jsonResponse(data, 200, { "Cache-Control": "public, max-age=300" });
   }
 
+  if (pathname === "/api/iptv/pluto/guide") {
+    const guide = await fetchPlutoLiveGuide(ctx);
+    return jsonResponse(guide, 200, { "Cache-Control": "public, max-age=180" });
+  }
+
+  const plutoPathMatch = pathname.match(/^\/api\/iptv\/pluto\/stream\/([0-9a-f]{24})(?:\/master\.m3u8)?$/i);
+  if (pathname === "/api/iptv/pluto/stream" || plutoPathMatch) {
+    const plutoId = (plutoPathMatch ? plutoPathMatch[1] : url.searchParams.get("id") ?? "")
+      .trim()
+      .toLowerCase();
+    if (!/^[0-9a-f]{24}$/.test(plutoId)) {
+      return jsonResponse({ error: "A valid 24-character Pluto channel id is required" }, 400);
+    }
+    const relayed = await relayPlutoChannelStream(plutoId, request, ctx);
+    const headers = new Headers(relayed.headers);
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+      headers.set(key, value);
+    }
+    return new Response(relayed.body, {
+      status: relayed.status,
+      statusText: relayed.statusText,
+      headers,
+    });
+  }
+
+  if (pathname === "/api/iptv/verify") {
+    const rawUrl = url.searchParams.get("url") ?? "";
+    const validated = validateExternalStreamUrl(rawUrl);
+    if (!validated) {
+      return jsonResponse({ ok: false, error: "A valid public http(s) stream url is required" }, 400);
+    }
+    const probe = await verifyIptvStream(validated, ctx);
+    return jsonResponse(probe, 200, { "Cache-Control": "no-store" });
+  }
+
   if (pathname === "/api/iptv/m3u") {
     const rawUrl = url.searchParams.get("url") ?? "";
     const validated = validateExternalStreamUrl(rawUrl);
@@ -249,7 +290,7 @@ async function handleApiRoute(
     if (!validated) {
       return jsonResponse({ error: "A valid public http(s) stream url is required" }, 400);
     }
-    const relayed = await relayIptvStream(validated, request);
+    const relayed = await relayIptvStream(validated, request, ctx);
     const headers = new Headers(relayed.headers);
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
       headers.set(key, value);

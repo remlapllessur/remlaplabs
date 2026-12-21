@@ -3,6 +3,7 @@
 
   const STORAGE_KEYS = {
     favorites: "remlaplabs_iptv_favorites_v1",
+    favSeedV2: "remlaplabs_iptv_fav_seed_v2",
     vodWatchlist: "remlaplabs_iptv_watchlist_v1",
     vodProgress: "remlaplabs_iptv_vod_progress_v1",
     customChannels: "remlaplabs_iptv_custom_channels_v1",
@@ -15,7 +16,7 @@
   const CAST_CHANNEL_NAME = "remlap_iptv_cast_v1";
 
   /* ========================================================================
-     1. CURATED 48-CHANNEL PLUTO-STYLE LINEUP (VERIFIED LIVE HTTPS HLS)
+     1. CURATED 78-CHANNEL PLUTO-STYLE LINEUP (VERIFIED LIVE + BACKUP FAILOVER)
      ======================================================================== */
 
   const FLAGSHIP_CHANNELS = [
@@ -53,41 +54,40 @@
         { title: "Top Story with Tom Llamas", dur: 60, desc: "The biggest breaking stories of the hour with live field reporting from NBC News bureaus worldwide." },
         { title: "Hallie Jackson NOW", dur: 60, desc: "Live Washington political reporting, Capitol Hill updates, and national news analysis." },
         { title: "Meet the Press NOW", dur: 60, desc: "Daily political panel discussions, polling breakdowns, and newsmaker interviews." },
-        { title: "Morning News NOW", dur: 60, desc: "Fast-paced live briefing covering overnight global developments and US morning headlines." },
       ],
     },
     {
-      id: "cbs-news-ny",
+      id: "cbs-news-chicago",
       number: 103,
-      name: "CBS News New York",
+      name: "CBS News Chicago",
       category: "News & World",
-      featured: false,
-      resolution: "720p",
-      monogram: "CBS",
+      featured: true,
+      resolution: "HD",
+      monogram: "CBS2",
       palette: ["#1d4ed8", "#1e3a8a"],
-      logo: "https://i.imgur.com/bpc4v0u.png",
-      streamUrl: "https://cbsn-ny.cbsnstream.cbsnews.com/out/v1/ec3897d58a9b45129a77d67aa247d136/master.m3u8",
+      logo: null,
+      plutoId: "5eb1aeb2fd4b8a00076c2047",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5eb1aeb2fd4b8a00076c2047/master.m3u8",
       shows: [
-        { title: "CBS News New York Live", dur: 60, desc: "Live Tri-State breaking news, transit alerts, Wall Street updates, and First Alert Weather." },
-        { title: "Tri-State Evening Briefing", dur: 60, desc: "In-depth reporting from across the five boroughs, New Jersey, and Connecticut." },
-        { title: "First Alert Metro Desk", dur: 30, desc: "Neighborhood investigations, city hall coverage, and commuter weather radar." },
+        { title: "CBS News Chicago Live", dur: 60, desc: "Live Chicagoland and DuPage/Cook County breaking news, First Alert Doppler radar, Metra/expressway updates, and Chicago sports." },
+        { title: "Chicagoland Evening Edition", dur: 60, desc: "In-depth reporting from downtown Chicago and surrounding suburbs." },
       ],
     },
     {
-      id: "cbs-news-bay",
+      id: "cbs-news-247",
       number: 104,
-      name: "CBS News Bay Area",
+      name: "CBS News 24/7",
       category: "News & World",
       featured: false,
-      resolution: "720p",
-      monogram: "KPIX",
+      resolution: "HD",
+      monogram: "CBSN",
       palette: ["#0f766e", "#134e4a"],
       logo: null,
-      streamUrl: "https://cbsn-sf.cbsnstream.cbsnews.com/out/v1/dac63c1abb3f4a2dac9f508f44bb072a/master.m3u8",
+      plutoId: "5a6b92f6e22a617379789618",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5a6b92f6e22a617379789618/master.m3u8",
       shows: [
-        { title: "Bay Area Live Desk", dur: 60, desc: "Silicon Valley tech headlines, San Francisco & Oakland metro news, and Pacific microclimate radar." },
-        { title: "Project Earth & Innovation", dur: 30, desc: "Reporting on clean energy, artificial intelligence breakthroughs, and California coastal science." },
-        { title: "KPIX Evening Edition", dur: 60, desc: "Comprehensive West Coast news, investigative reports, and Bay Area sports." },
+        { title: "CBS News 24/7 National Stream", dur: 60, desc: "Anchored live national and global breaking news coverage from CBS News headquarters in New York and Washington." },
+        { title: "CBS News Prime", dur: 60, desc: "Original reporting, 60 Minutes segments, and live global correspondents." },
       ],
     },
     {
@@ -104,7 +104,6 @@
       shows: [
         { title: "Scripps News Live", dur: 60, desc: "Fact-focused national reporting from correspondents embedded in 50+ US local markets." },
         { title: "In Real Life Documentary", dur: 60, desc: "On-the-ground investigative journalism examining the issues shaping American communities." },
-        { title: "The Why: National Desk", dur: 30, desc: "Context-driven explainers breaking down complex policy, science, and economic stories." },
       ],
     },
     {
@@ -121,7 +120,6 @@
       shows: [
         { title: "Reuters World Wire Live", dur: 30, desc: "Unfiltered live dispatches and global market flashes from 200+ Reuters bureaus." },
         { title: "Global Markets & Geopolitics", dur: 60, desc: "International financial coverage, central bank decisions, and diplomatic summits." },
-        { title: "Reuters Eyewitness", dur: 30, desc: "Raw visual journalism from breaking events across Europe, Asia, the Middle East, and the Americas." },
       ],
     },
     {
@@ -129,7 +127,7 @@
       number: 107,
       name: "Bloomberg Originals",
       category: "News & World",
-      featured: true,
+      featured: false,
       resolution: "1080p",
       monogram: "BBG",
       palette: ["#0284c7", "#0f172a"],
@@ -138,7 +136,6 @@
       shows: [
         { title: "Hello World with Ashlee Vance", dur: 60, desc: "Inside the labs, rocket factories, and silicon foundries building tomorrow's technology." },
         { title: "The Future with Hannah Fry", dur: 30, desc: "Exploring breakthrough science, quantum computing, fusion energy, and robotics." },
-        { title: " Leaders & Builders", dur: 60, desc: "Candid conversations with founders, architects, and global market movers." },
       ],
     },
     {
@@ -154,7 +151,6 @@
       streamUrl: "https://amg01644-amg01644c1-amgplt0343.playout.now3.amagi.tv/ts-eu-w1-n2/playlist/amg01644-amg01644c1-amgplt0343/playlist.m3u8",
       shows: [
         { title: "DW News Berlin", dur: 30, desc: "European and international news perspective live from Deutsche Welle studios in Berlin." },
-        { title: "Shift: Digital Culture", dur: 30, desc: "How technology, AI, and engineering are transforming daily life across Europe." },
         { title: "DW Documentary Special", dur: 60, desc: "Award-winning international long-form documentaries on geopolitics, climate, and culture." },
       ],
     },
@@ -172,7 +168,6 @@
       shows: [
         { title: "Newshour Global", dur: 60, desc: "Comprehensive international news hour with live field reports from over 70 countries." },
         { title: "Inside Story", dur: 30, desc: "Analytical debate with international guests unpacking the day's top global headline." },
-        { title: "101 East Documentary", dur: 60, desc: "Investigative human-interest documentaries from across the Asia-Pacific region." },
       ],
     },
     {
@@ -189,7 +184,6 @@
       shows: [
         { title: "NHK Newsline Tokyo", dur: 30, desc: "Live Asian and international news updates broadcast from Tokyo on the hour." },
         { title: "Begin Japanology", dur: 30, desc: "Exploring Japanese craftsmanship, culinary mastery, architecture, and design heritage." },
-        { title: " Journeys in Japan", dur: 60, desc: "Scenic rail, coastal, and mountain travel across Japan's prefectures." },
       ],
     },
     {
@@ -205,11 +199,11 @@
       streamUrl: "https://dash4.antik.sk/live/test_skynews/playlist.m3u8",
       shows: [
         { title: "Sky News Today", dur: 60, desc: "Breaking UK, European, and world news live from Westminster and Osterley." },
-        { title: "The World with Yalda Hakim", dur: 60, desc: "Evening global foreign affairs coverage and eyewitness dispatches." },
+        { title: "The World Tonight", dur: 60, desc: "Evening global foreign affairs coverage and eyewitness dispatches." },
       ],
     },
 
-    // 140s — Weather
+    // 140s — Weather & Forces of Nature
     {
       id: "weathernation",
       number: 141,
@@ -242,11 +236,49 @@
         { title: "Severe Weather Desk", dur: 60, desc: "Live atmospheric tracking across North America with AccuWeather senior meteorologists." },
       ],
     },
+    {
+      id: "weatherspy",
+      number: 143,
+      name: "WeatherSpy",
+      category: "Weather",
+      featured: false,
+      resolution: "720p",
+      monogram: "WSPY",
+      palette: ["#0369a1", "#0f172a"],
+      logo: "https://i.imgur.com/GTxN2nH.png",
+      relayFirst: true,
+      streamUrl: "https://d12gab6t5iutxf.cloudfront.net/playlist.m3u8",
+      backupUrls: ["https://jukin-weatherspy-2-au.samsung.wurl.tv/playlist.m3u8"],
+      shows: [
+        { title: "Eye of the Storm: Raw Footage", dur: 60, desc: "Close-range tornado intercepts, hurricane storm surges, avalanches, and jaw-dropping forces of nature." },
+        { title: "Extreme Elements", dur: 30, desc: "Caught-on-camera extreme weather encounters from storm chasers around the world." },
+      ],
+    },
 
-    // 200s — Sports & Action
+    // 200s — Stunts, Sports & Action ("People Are Awesome and similar stuff")
+    {
+      id: "people-are-awesome",
+      number: 201,
+      name: "People Are Awesome",
+      category: "Sports & Action",
+      featured: true,
+      resolution: "1080p",
+      monogram: "PAA",
+      palette: ["#ea580c", "#7c2d12"],
+      logo: "https://i.imgur.com/MsIx7Ax.png",
+      streamUrl: "https://3ab76e42.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWV1X1Blb3BsZUFyZUF3ZXNvbWVfSExT/playlist.m3u8",
+      backupUrls: [
+        "https://mumbai-edge.smartplaytv.in/PeopleAreAwesome/index.m3u8",
+      ],
+      shows: [
+        { title: "People Are Awesome: Superhuman Stunts", dur: 30, desc: "Extraordinary parkour, wingsuit proximity flights, trick shots, BMX flips, and everyday humans pulling off the impossible." },
+        { title: "Next Level Skills & World Records", dur: 30, desc: "Non-stop high-adrenaline athletic feats, skate mastery, and gravity-defying compilations." },
+        { title: "Creators & Daredevils Spotlight", dur: 60, desc: "Behind the scenes with the athletes, stunt performers, and makers pushing human limits." },
+      ],
+    },
     {
       id: "red-bull-tv",
-      number: 201,
+      number: 202,
       name: "Red Bull TV",
       category: "Sports & Action",
       featured: true,
@@ -258,12 +290,239 @@
       shows: [
         { title: "Red Bull Rampage & Freeride", dur: 60, desc: "High-adrenaline mountain bike freeride lines, rally raids, and big-wave surfing expeditions." },
         { title: "Motorsport Paddock Insider", dur: 60, desc: "Behind the visor at Formula racing, drift championships, and Dakar desert stages." },
-        { title: " Alpine Edge Expeditions", dur: 60, desc: "First-descent ski mountaineering and wingsuit flights across the Alps and Karakoram." },
+      ],
+    },
+    {
+      id: "wipeout-tv",
+      number: 203,
+      name: "Wipeout",
+      category: "Sports & Action",
+      featured: true,
+      resolution: "1080p",
+      monogram: "WIPE",
+      palette: ["#dc2626", "#172554"],
+      logo: null,
+      streamUrl: "https://amg00627-banijaygroup-wipeoutxtraau-samsungau-ashbl.amagi.tv/playlist/amg00627-banijaygroup-wipeoutxtraau-samsungau/playlist.m3u8",
+      backupPlutoId: "6909e5c3a3a4b49706b8373b",
+      shows: [
+        { title: "Wipeout: Big Balls Obstacle Course", dur: 60, desc: "Contestants take on the world's largest extreme obstacle course with hilarious splashdowns and epic saves." },
+        { title: "Wipeout Zone Finals", dur: 60, desc: "High-energy obstacle runs, Sweeper challenges, and championship sprints." },
+      ],
+    },
+    {
+      id: "ridiculousness-tv",
+      number: 204,
+      name: "Ridiculousness",
+      category: "Sports & Action",
+      featured: true,
+      resolution: "HD",
+      monogram: "RDC",
+      palette: ["#e11d48", "#18181b"],
+      logo: null,
+      plutoId: "6996296087742204bff43147",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6996296087742204bff43147/master.m3u8",
+      backupUrls: ["https://30a-tv.com/feeds/720p/63.m3u8"],
+      shows: [
+        { title: "Ridiculousness: Viral Stunts & Wipeouts", dur: 30, desc: "Rob Dyrdek and panel break down the internet's wildest backyard stunts, skate slams, and viral clips." },
+        { title: "Full Send Marathon", dur: 30, desc: "Rapid-fire viral stunt commentary and guest specials." },
+      ],
+    },
+    {
+      id: "monster-jam",
+      number: 205,
+      name: "Monster Jam",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "MJAM",
+      palette: ["#ca8a04", "#18181b"],
+      logo: null,
+      plutoId: "65c69b683ba51e00084534a3",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/65c69b683ba51e00084534a3/master.m3u8",
+      shows: [
+        { title: "Monster Jam Stadium Freestyle", dur: 60, desc: "12,000-pound monster trucks including Grave Digger and Max-D launch into stadium backflips and two-wheel skills." },
+        { title: "World Finals Racing", dur: 60, desc: "Head-to-head stadium dirt racing and pit engineering." },
+      ],
+    },
+    {
+      id: "top-gear",
+      number: 206,
+      name: "Top Gear",
+      category: "Sports & Action",
+      featured: true,
+      resolution: "1080p",
+      monogram: "GEAR",
+      palette: ["#0284c7", "#0f172a"],
+      logo: "https://i.imgur.com/S6Su6QH.png",
+      streamUrl: "https://amg00793-amg00793c5-vizio-us-2666.playouts.now.amagi.tv/playlist/amg00793-bbcstudios-bbctopgear8minother-vizious/playlist.m3u8",
+      backupPlutoId: "636adc255bcf470007d6e0e2",
+      shows: [
+        { title: "Top Gear: Supercar Challenges", dur: 60, desc: "Epic cross-continent road trips, outrageous homemade amphibians, and Stig hot laps around the Top Gear test track." },
+        { title: "Top Gear Specials Marathon", dur: 60, desc: "Iconic automotive adventures and engineering stunts." },
+      ],
+    },
+    {
+      id: "torque-by-history",
+      number: 207,
+      name: "Torque by History",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "TORQ",
+      palette: ["#b45309", "#1c1917"],
+      logo: null,
+      plutoId: "6aab1ef220ec28a21adca712",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6aab1ef220ec28a21adca712/master.m3u8",
+      shows: [
+        { title: "Counting Cars & Custom Builds", dur: 60, desc: "High-horsepower muscle restorations, custom motorcycles, and garage engineering from HISTORY." },
+      ],
+    },
+    {
+      id: "xtreme-outdoor-history",
+      number: 208,
+      name: "Xtreme Outdoor by HISTORY",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "XTRM",
+      palette: ["#15803d", "#1c1917"],
+      logo: null,
+      plutoId: "6000a6f4c3f8550008fc9b91",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6000a6f4c3f8550008fc9b91/master.m3u8",
+      shows: [
+        { title: "Ice Road Truckers & Mountain Men", dur: 60, desc: "Rugged frontier survival, Arctic haulers, Ax Men, and extreme backcountry work from HISTORY." },
+      ],
+    },
+    {
+      id: "nfl-channel",
+      number: 209,
+      name: "NFL Channel",
+      category: "Sports & Action",
+      featured: true,
+      resolution: "HD",
+      monogram: "NFL",
+      palette: ["#1d4ed8", "#172554"],
+      logo: null,
+      plutoId: "5ced7d5df64be98e07ed47b6",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5ced7d5df64be98e07ed47b6/master.m3u8",
+      shows: [
+        { title: "NFL Game Replays & Mic'd Up", dur: 60, desc: "NFL Films classics, Hard Knocks, Super Bowl archives, and weekly gridiron breakdowns." },
+      ],
+    },
+    {
+      id: "nba-channel",
+      number: 210,
+      name: "The NBA Channel",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "NBA",
+      palette: ["#c2410c", "#172554"],
+      logo: null,
+      plutoId: "6792c30abc03978b9b8bb832",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6792c30abc03978b9b8bb832/master.m3u8",
+      shows: [
+        { title: "NBA Hardwood Classics & Highlights", dur: 60, desc: "Historic playoff finishes, nightly Top 10 dunks, and NBA Films documentaries." },
+      ],
+    },
+    {
+      id: "mlb-channel",
+      number: 211,
+      name: "MLB",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "MLB",
+      palette: ["#b91c1c", "#172554"],
+      logo: null,
+      plutoId: "5e66968a70f34c0007d050be",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5e66968a70f34c0007d050be/master.m3u8",
+      shows: [
+        { title: "MLB Vault & Diamond Highlights", dur: 60, desc: "World Series classics, no-hitters, ballpark stories, and Major League Baseball highlights." },
+      ],
+    },
+    {
+      id: "ufc-channel",
+      number: 212,
+      name: "UFC",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "UFC",
+      palette: ["#dc2626", "#09090b"],
+      logo: null,
+      plutoId: "677d9adfa9a51b0008497fa0",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/677d9adfa9a51b0008497fa0/master.m3u8",
+      shows: [
+        { title: "UFC Octagon Classics", dur: 60, desc: "Legendary championship bouts, knockouts, and UFC Countdown specials." },
+      ],
+    },
+    {
+      id: "cbs-sports-hq",
+      number: 213,
+      name: "CBS Sports HQ",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "CBSS",
+      palette: ["#0369a1", "#172554"],
+      logo: null,
+      plutoId: "5e9f2c05172a0f0007db4786",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5e9f2c05172a0f0007db4786/master.m3u8",
+      shows: [
+        { title: "CBS Sports HQ Live Scores & Highlights", dur: 60, desc: "24/7 live sports news, scores, injury updates, and game-day analysis." },
+      ],
+    },
+    {
+      id: "fox-sports",
+      number: 214,
+      name: "FOX Sports",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "HD",
+      monogram: "FOXS",
+      palette: ["#1e40af", "#0f172a"],
+      logo: null,
+      plutoId: "5a74b8e1e22a61737979c6bf",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5a74b8e1e22a61737979c6bf/master.m3u8",
+      shows: [
+        { title: "FOX Sports Live Desk", dur: 60, desc: "College football, NFL, motorsport, and national sports studio coverage." },
+      ],
+    },
+    {
+      id: "nhra-tv",
+      number: 215,
+      name: "NHRA Drag Racing TV",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "1080p",
+      monogram: "NHRA",
+      palette: ["#dc2626", "#18181b"],
+      logo: null,
+      streamUrl: "https://d265y4sk8257lt.cloudfront.net/nh.m3u8",
+      shows: [
+        { title: "11,000-HP Top Fuel & Funny Car Nationals", dur: 60, desc: "330-mph nitromethane drag racing finals and pit lane rebuilds." },
+      ],
+    },
+    {
+      id: "world-poker-tour",
+      number: 216,
+      name: "World Poker Tour",
+      category: "Sports & Action",
+      featured: false,
+      resolution: "1080p",
+      monogram: "WPT",
+      palette: ["#991b1b", "#0f172a"],
+      logo: null,
+      streamUrl: "https://d2e00kr7m9coe4.cloudfront.net/scheduler/scheduleMaster/406.m3u8",
+      backupPlutoId: "5616f9c0ada51f8004c4b091",
+      shows: [
+        { title: "WPT Final Table Showdown", dur: 60, desc: "High-stakes Texas Hold'em championship final tables and all-in bluffs." },
       ],
     },
     {
       id: "acc-digital-network",
-      number: 202,
+      number: 217,
       name: "ACC Digital Network",
       category: "Sports & Action",
       featured: false,
@@ -274,12 +533,11 @@
       streamUrl: "https://raycom-accdn-firetv.amagi.tv/playlist.m3u8",
       shows: [
         { title: "ACC Gridiron & Hardwood Classics", dur: 60, desc: "Condensed game replays, iconic finishes, and studio highlights from Atlantic Coast Conference athletics." },
-        { title: "Must-See ACC Moments", dur: 30, desc: "Top plays of the week, coach mic'd-up features, and college hoops previews." },
       ],
     },
     {
       id: "acl-cornhole",
-      number: 203,
+      number: 218,
       name: "ACL Cornhole TV",
       category: "Sports & Action",
       featured: false,
@@ -290,12 +548,11 @@
       streamUrl: "https://bbb-aclco-victoryplus.otteravision.com/bbb/aclco/aclco.m3u8",
       shows: [
         { title: "ACL Pro Shootout Championship", dur: 60, desc: "American Cornhole League national tournament finals and pro doubles showdowns." },
-        { title: "Bag Breakdown & Pro Tour", dur: 60, desc: "Championship match replays and airmail challenge highlights." },
       ],
     },
     {
       id: "danger-tv",
-      number: 204,
+      number: 219,
       name: "Danger TV",
       category: "Sports & Action",
       featured: false,
@@ -306,7 +563,6 @@
       streamUrl: "https://wurldangertv.global.transmit.live/hls/6862ae41cebca70ae8b8c068/v1/dangertv/vizio_us/latest/main/hls/playlist.m3u8",
       shows: [
         { title: "Coast Guard Storm Rescue", dur: 60, desc: "High-seas helicopter rescues, storm intercepts, and extreme survival missions." },
-        { title: "Most Daring Pursuits", dur: 60, desc: "White-knuckle footage from heavy recovery crews, smokejumpers, and extreme pilots." },
       ],
     },
 
@@ -322,10 +578,10 @@
       palette: ["#d97706", "#1e293b"],
       logo: "https://i.imgur.com/8KWjY4o.png",
       streamUrl: "https://d1c73nj8qxp55a.cloudfront.net/Mystery_Science_Theater_3000.m3u8",
+      backupPlutoId: "545943f1c9f133a519bbac92",
       shows: [
         { title: "MST3K: Space Mutiny Experiment", dur: 90, desc: "Aboard the Satellite of Love, Mike, Crow T. Robot, and Tom Servo riff glorious cheesy sci-fi cinema." },
         { title: "MST3K: Manos Hands of Fate", dur: 90, desc: "Joel and the Bots endure one of cult cinema's most famously bizarre B-movies with non-stop riffs." },
-        { title: "MST3K: Mitchell Marathon", dur: 90, desc: "Classic late-night movie riffing from Gizmonic Institute." },
       ],
     },
     {
@@ -341,7 +597,6 @@
       streamUrl: "https://amogonetworx-artflix-1-nl.samsung.wurl.tv/playlist.m3u8",
       shows: [
         { title: "Golden Age Cinema Showcase", dur: 90, desc: "Restored mid-century theatrical features, European cinema gems, and timeless dramatic performances." },
-        { title: "Matinee Silver Screen", dur: 90, desc: "Uncut classic studio motion pictures streaming back-to-back." },
       ],
     },
     {
@@ -349,7 +604,7 @@
       number: 303,
       name: "24 Hour Free Movies",
       category: "Movies & Classics",
-      featured: true,
+      featured: false,
       resolution: "720p",
       monogram: "24M",
       palette: ["#e11d48", "#4c0519"],
@@ -357,7 +612,6 @@
       streamUrl: "https://d1j2u714xk898n.cloudfront.net/scheduler/scheduleMaster/145.m3u8",
       shows: [
         { title: "Double Feature Drive-In", dur: 90, desc: "Non-stop theatrical mysteries, vintage thrillers, sci-fi adventures, and Saturday matinee features." },
-        { title: "Midnight Repertory Feature", dur: 90, desc: "Curated cult and classic cinema from the golden era of independent filmmaking." },
       ],
     },
     {
@@ -373,7 +627,6 @@
       streamUrl: "https://amogonetworx-grjngo-3-dk.samsung.wurl.tv/playlist.m3u8",
       shows: [
         { title: "High Noon Frontier Feature", dur: 90, desc: "Spaghetti westerns, dusty frontier showdowns, and classic cavalry epics." },
-        { title: "Outlaw Trail Cinema", dur: 90, desc: "Full-length western feature films round the clock." },
       ],
     },
     {
@@ -389,31 +642,126 @@
       streamUrl: "https://30a-tv.com/feeds/pzaz/30atvmovies.m3u8",
       shows: [
         { title: "Vintage Hollywood Vault", dur: 90, desc: "Beloved black-and-white comedies, screwball romances, and noir detective tales." },
-        { title: "Late Show Rewind", dur: 90, desc: "Classic cinema treasures preserved from theatrical 35mm prints." },
+      ],
+    },
+    {
+      id: "universal-monsters",
+      number: 306,
+      name: "Universal Monsters",
+      category: "Movies & Classics",
+      featured: false,
+      resolution: "HD",
+      monogram: "MONS",
+      palette: ["#15803d", "#09090b"],
+      logo: null,
+      plutoId: "65a9b20f0c7ff50008d3a3b6",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/65a9b20f0c7ff50008d3a3b6/master.m3u8",
+      shows: [
+        { title: "Classic Creature Double Feature", dur: 90, desc: "Dracula, Frankenstein, The Wolf Man, The Mummy, and Creature from the Black Lagoon." },
       ],
     },
 
-    // 400s — Crime & Sci-Fi
+    // 400s — Sci-Fi & True Crime
     {
-      id: "doctor-who-classic",
+      id: "star-trek",
       number: 401,
-      name: "Doctor Who Classic",
+      name: "Star Trek",
       category: "Crime & Sci-Fi",
       featured: true,
+      resolution: "HD",
+      monogram: "TREK",
+      palette: ["#d97706", "#0f172a"],
+      logo: null,
+      plutoId: "5efbd39f8c4ce900075d7698",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5efbd39f8c4ce900075d7698/master.m3u8",
+      shows: [
+        { title: "Star Trek: The Original Series & Remastered", dur: 60, desc: "Boldly journey across the final frontier aboard the USS Enterprise." },
+      ],
+    },
+    {
+      id: "star-trek-tng",
+      number: 402,
+      name: "Star Trek: The Next Generation",
+      category: "Crime & Sci-Fi",
+      featured: false,
+      resolution: "HD",
+      monogram: "TNG",
+      palette: ["#b91c1c", "#0f172a"],
+      logo: null,
+      plutoId: "695c32e61ca20bb8ca802eb9",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/695c32e61ca20bb8ca802eb9/master.m3u8",
+      shows: [
+        { title: "Star Trek: TNG 24/7 Bridge Marathon", dur: 60, desc: "Captain Jean-Luc Picard and the crew of the Enterprise-D explore strange new worlds." },
+      ],
+    },
+    {
+      id: "doctor-who-classic",
+      number: 403,
+      name: "Doctor Who Classic",
+      category: "Crime & Sci-Fi",
+      featured: false,
       resolution: "1080p",
       monogram: "WHO",
       palette: ["#0369a1", "#082f49"],
       logo: "https://i.imgur.com/JIqJQQM.png",
       streamUrl: "https://bbc-classicdrwho-1-us.roku.wurl.tv/playlist.m3u8",
+      backupPlutoId: "5ce4475cd43850831ca91ce7",
       shows: [
         { title: "Genesis of the Daleks", dur: 60, desc: "The Time Lords dispatch the Fourth Doctor and Sarah Jane to Skaro to avert the creation of the Daleks." },
         { title: "The Caves of Androzani", dur: 60, desc: "Iconic classic TARDIS serials spanning Tom Baker, Jon Pertwee, and Peter Davison." },
-        { title: "City of Death", dur: 60, desc: "Time fractures across Paris as the Doctor investigates an alien plot involving Leonardo da Vinci." },
+      ],
+    },
+    {
+      id: "unsolved-mysteries",
+      number: 404,
+      name: "Unsolved Mysteries",
+      category: "Crime & Sci-Fi",
+      featured: true,
+      resolution: "720p",
+      monogram: "UNSV",
+      palette: ["#0284c7", "#09090b"],
+      logo: "https://i.imgur.com/De3khrX.png",
+      streamUrl: "https://d31z96rdrmwfsp.cloudfront.net/master.m3u8",
+      backupPlutoId: "5b4e96a0423e067bd6df6901",
+      shows: [
+        { title: "Unsolved Mysteries with Robert Stack", dur: 60, desc: "Classic unexplained disappearances, UFO sightings, lost legends, and cold-case mysteries." },
+      ],
+    },
+    {
+      id: "forensic-files",
+      number: 405,
+      name: "Forensic Files",
+      category: "Crime & Sci-Fi",
+      featured: false,
+      resolution: "HD",
+      monogram: "FRNS",
+      palette: ["#991b1b", "#09090b"],
+      logo: null,
+      plutoId: "5bb1af6a268cae539bcedb0a",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5bb1af6a268cae539bcedb0a/master.m3u8",
+      shows: [
+        { title: "Forensic Files: Trace Evidence", dur: 30, desc: "How microscopic forensic science, DNA breakthroughs, and lab sleuths cracked baffling real crimes." },
+      ],
+    },
+    {
+      id: "cops-tv",
+      number: 406,
+      name: "COPS",
+      category: "Crime & Sci-Fi",
+      featured: false,
+      resolution: "HD",
+      monogram: "COPS",
+      palette: ["#1d4ed8", "#111827"],
+      logo: null,
+      plutoId: "5e1f7e089f23700009d66303",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5e1f7e089f23700009d66303/master.m3u8",
+      shows: [
+        { title: "COPS Ride-Along Marathon", dur: 30, desc: "Unscripted patrol ride-alongs with law enforcement deputies across America." },
       ],
     },
     {
       id: "court-tv",
-      number: 402,
+      number: 407,
       name: "Court TV Live",
       category: "Crime & Sci-Fi",
       featured: false,
@@ -424,12 +772,11 @@
       streamUrl: "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-courttv-tablo/playlist.m3u8",
       shows: [
         { title: "Court TV Live Gavel-to-Gavel", dur: 60, desc: "Live courtroom trials, opening statements, cross-examinations, and legal analyst commentary." },
-        { title: "Closing Arguments with Vinnie Politan", dur: 60, desc: "Evening breakdown of the country's biggest criminal trials and jury verdicts." },
       ],
     },
     {
       id: "law-and-crime",
-      number: 403,
+      number: 408,
       name: "Law & Crime Network",
       category: "Crime & Sci-Fi",
       featured: false,
@@ -440,15 +787,14 @@
       streamUrl: "https://a-cdn.klowdtv.com/live3/law_720p/playlist.m3u8",
       shows: [
         { title: "Live Trial Coverage", dur: 60, desc: "Multi-courtroom live trial feeds hosted by practicing trial attorneys." },
-        { title: "Sidebar Investigates", dur: 60, desc: "Forensic evidence analysis and high-profile case files." },
       ],
     },
     {
       id: "dateline-247",
-      number: 404,
+      number: 409,
       name: "Dateline 24/7",
       category: "Crime & Sci-Fi",
-      featured: true,
+      featured: false,
       resolution: "1080p",
       monogram: "DTLN",
       palette: ["#0284c7", "#0f172a"],
@@ -456,12 +802,11 @@
       streamUrl: "https://d1si3n1st4nkgb.cloudfront.net/10502/88896029/hls/master.m3u8?ads.xumo_channelId=88896029",
       shows: [
         { title: "Dateline Mystery Hour", dur: 60, desc: "Compelling true-crime mysteries, cold-case breakthroughs, and investigative storytelling." },
-        { title: "Secrets Uncovered", dur: 60, desc: "Two-part investigative reports from Keith Morrison, Andrea Canning, and Josh Mankiewicz." },
       ],
     },
     {
       id: "crime-360",
-      number: 405,
+      number: 410,
       name: "Crime 360",
       category: "Crime & Sci-Fi",
       featured: false,
@@ -472,12 +817,11 @@
       streamUrl: "https://f82e592c.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fQ3JpbWUzNjBfSExT/playlist.m3u8",
       shows: [
         { title: "Forensic Reconstruction 360", dur: 60, desc: "Homicide detectives use 3D laser ballistics and forensics inside real investigations." },
-        { title: "The First 48 Hours Casebook", dur: 60, desc: "Real-world detective work racing the clock on critical leads." },
       ],
     },
     {
       id: "true-crime-now",
-      number: 406,
+      number: 411,
       name: "True Crime Now",
       category: "Crime & Sci-Fi",
       featured: false,
@@ -488,12 +832,11 @@
       streamUrl: "https://amg00376-magellan-amg00376c12-samsung-au-1725.playouts.now.amagi.tv/playlist/amg00376-magellantv-truecrimenowaunzin-samsungau/playlist.m3u8",
       shows: [
         { title: "Cold Case Dossier", dur: 60, desc: "In-depth documentaries examining solved and unsolved historical mysteries." },
-        { title: "Detective Files", dur: 60, desc: "True crime investigations from around the globe." },
       ],
     },
     {
       id: "britbox-mysteries",
-      number: 407,
+      number: 412,
       name: "BritBox Mysteries",
       category: "Crime & Sci-Fi",
       featured: false,
@@ -504,14 +847,46 @@
       streamUrl: "https://linear-796.frequency.stream/mt/vizio/796/hls/master/playlist.m3u8",
       shows: [
         { title: "Inspector Whodunit Theatre", dur: 60, desc: "Acclaimed British detective dramas, village mysteries, and Scotland Yard thrillers." },
-        { title: "Cozy Manor Mysteries", dur: 60, desc: "Classic UK mystery series streaming in crisp HD." },
       ],
     },
 
-    // 500s — Comedy & Pop
+    // 500s — Comedy & Viral Clips
+    {
+      id: "failarmy",
+      number: 501,
+      name: "FailArmy",
+      category: "Comedy & Pop",
+      featured: true,
+      resolution: "HD",
+      monogram: "FAIL",
+      palette: ["#dc2626", "#27272a"],
+      logo: "https://i.imgur.com/VIpQJxL.png",
+      streamUrl: "https://failarmy-international-au.samsung.wurl.tv/playlist.m3u8",
+      backupPlutoId: "554158e864526b29254ff105",
+      shows: [
+        { title: "Fails of the Week Megamix", dur: 30, desc: "Non-stop skateboard wipeouts, backyard DIY disasters, and viral comedy compilations." },
+        { title: "Hall of Fails Marathon", dur: 60, desc: "The funniest user-submitted clips from around the planet." },
+      ],
+    },
+    {
+      id: "pet-collective",
+      number: 502,
+      name: "The Pet Collective",
+      category: "Comedy & Pop",
+      featured: false,
+      resolution: "HD",
+      monogram: "PETS",
+      palette: ["#0d9488", "#134e4a"],
+      logo: "https://i.imgur.com/yH7n2dF.png",
+      streamUrl: "https://the-pet-collective-international-dk.samsung.wurl.tv/playlist.m3u8",
+      backupPlutoId: "5bb1ad55268cae539bcedb08",
+      shows: [
+        { title: "Pawsome Puppies & Chaotic Cats", dur: 30, desc: "Feel-good funny pet clips, golden retriever antics, and vocal huskies." },
+      ],
+    },
     {
       id: "afv-tv",
-      number: 501,
+      number: 503,
       name: "AFV Family Comedy",
       category: "Comedy & Pop",
       featured: false,
@@ -522,39 +897,6 @@
       streamUrl: "https://linear-1208.frequency.stream/mt/vizio/1208/hls/master/playlist.m3u8",
       shows: [
         { title: "America's Funniest Home Videos", dur: 60, desc: "Classic family bloopers, pets behaving badly, and wedding mishaps." },
-        { title: "Grand Prize Countdown", dur: 30, desc: "Top-voted viewer clips and studio audience winners." },
-      ],
-    },
-    {
-      id: "failarmy",
-      number: 502,
-      name: "FailArmy",
-      category: "Comedy & Pop",
-      featured: false,
-      resolution: "720p",
-      monogram: "FAIL",
-      palette: ["#dc2626", "#27272a"],
-      logo: "https://i.imgur.com/VIpQJxL.png",
-      streamUrl: "https://failarmy-international-au.samsung.wurl.tv/playlist.m3u8",
-      shows: [
-        { title: "Fails of the Week Megamix", dur: 30, desc: "Non-stop skateboard wipeouts, backyard DIY disasters, and viral comedy compilations." },
-        { title: "Hall of Fails Marathon", dur: 60, desc: "The funniest user-submitted clips from around the planet." },
-      ],
-    },
-    {
-      id: "pet-collective",
-      number: 503,
-      name: "The Pet Collective",
-      category: "Comedy & Pop",
-      featured: false,
-      resolution: "720p",
-      monogram: "PETS",
-      palette: ["#0d9488", "#134e4a"],
-      logo: "https://i.imgur.com/yH7n2dF.png",
-      streamUrl: "https://the-pet-collective-international-dk.samsung.wurl.tv/playlist.m3u8",
-      shows: [
-        { title: "Pawsome Puppies & Chaotic Cats", dur: 30, desc: "Feel-good funny pet clips, golden retriever antics, and vocal huskies." },
-        { title: "Critter Comedy Hour", dur: 60, desc: "24/7 adorable animal mischief for the whole living room." },
       ],
     },
     {
@@ -570,7 +912,6 @@
       streamUrl: "https://amg00353-lionsgatestudio-angermgmt-samsungau-o9jg9.amagi.tv/playlist/amg00353-lionsgatestudio-angermgmt-samsungau/playlist.m3u8",
       shows: [
         { title: "Anger Management Back-to-Back", dur: 30, desc: "Sitcom marathon following an unconventional therapist and his eccentric therapy group." },
-        { title: "Late Night Sitcom Block", dur: 30, desc: "Half-hour comedy episodes streaming 24/7." },
       ],
     },
     {
@@ -586,7 +927,6 @@
       streamUrl: "https://enterbcef94b.airspace-cdn.cbsivideo.com/master.m3u8",
       shows: [
         { title: "ET Live Hollywood", dur: 60, desc: "Red carpet premieres, film set visits, box office breakdowns, and cast interviews." },
-        { title: "The Vault: Pop Icons", dur: 30, desc: "Archival behind-the-scenes interviews from four decades of cinema and music." },
       ],
     },
     {
@@ -602,14 +942,191 @@
       streamUrl: "https://linear-190.frequency.stream/mt/vizio/190/hls/master/playlist.m3u8",
       shows: [
         { title: "Hollywood Legends Documentary", dur: 60, desc: "True stories behind music legends, blockbuster movies, and pop culture history." },
-        { title: "Behind Closed Doors", dur: 60, desc: "Biographical specials on iconic entertainers." },
       ],
     },
 
-    // 600s — Science & Docs
+    // 600s — History, Engineering, Science & Unexplained (Modern Marvels & Ancient Aliens!)
+    {
+      id: "modern-marvels",
+      number: 601,
+      name: "Modern Marvels by HISTORY",
+      category: "Science & Docs",
+      featured: true,
+      resolution: "HD",
+      monogram: "MRVL",
+      palette: ["#d97706", "#451a03"],
+      logo: null,
+      plutoId: "65775d29dfed030008cb3db2",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/65775d29dfed030008cb3db2/master.m3u8",
+      shows: [
+        { title: "Modern Marvels: Engineering Megastructures", dur: 60, desc: "Celebrating human ingenuity, industrial engineering, bullet trains, suspension bridges, power grids, and how everyday wonders are built." },
+        { title: "Modern Marvels: Heavy Machinery & Tech", dur: 60, desc: "Inside steel mills, deep tunnels, aerospace assembly lines, and iconic inventions." },
+      ],
+    },
+    {
+      id: "ancient-aliens",
+      number: 602,
+      name: "Ancient Aliens",
+      category: "Science & Docs",
+      featured: true,
+      resolution: "HD",
+      monogram: "ALNS",
+      palette: ["#0284c7", "#0c4a6e"],
+      logo: null,
+      plutoId: "6887a8fd8e92b5e0a7244e88",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6887a8fd8e92b5e0a7244e88/master.m3u8",
+      shows: [
+        { title: "Ancient Aliens: Megaliths & Mysteries", dur: 60, desc: "Exploring ancient archaeological enigmas, Puma Punku, Giza, Nazca lines, and theories of prehistoric extraterrestrial contact." },
+        { title: "Ancient Aliens: Declassified Vault", dur: 60, desc: "24/7 marathon of HISTORY's hit series investigating unexplained ancient artifacts and sky legends." },
+      ],
+    },
+    {
+      id: "unxplained-zone",
+      number: 603,
+      name: "The UnXplained Zone",
+      category: "Science & Docs",
+      featured: true,
+      resolution: "HD",
+      monogram: "UNXP",
+      palette: ["#0e7490", "#0f172a"],
+      logo: null,
+      plutoId: "656538f8954b020008d389db",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/656538f8954b020008d389db/master.m3u8",
+      shows: [
+        { title: "The UnXplained with William Shatner", dur: 60, desc: "Scientists, historians, and eyewitnesses investigate the world's most fascinating, strange, and inexplicable mysteries." },
+      ],
+    },
+    {
+      id: "mythbusters",
+      number: 604,
+      name: "MythBusters",
+      category: "Science & Docs",
+      featured: true,
+      resolution: "1080p",
+      monogram: "MYTH",
+      palette: ["#ea580c", "#1e293b"],
+      logo: "https://i.imgur.com/wzzjvcH.png",
+      streamUrl: "https://d2bog959vw5xq.cloudfront.net/playlist/amg00627-banijayfast-mythbusters-samsungau/playlist.m3u8",
+      backupPlutoId: "66e0b4866ad04d0008fff4d8",
+      shows: [
+        { title: "MythBusters: High-Speed Explosions & Physics", dur: 60, desc: "Adam, Jamie, Tory, Kari, and Grant put urban legends and Hollywood stunts to the ultimate scientific test." },
+      ],
+    },
+    {
+      id: "pawn-stars-plus",
+      number: 605,
+      name: "Pawn Stars Plus by History",
+      category: "Science & Docs",
+      featured: false,
+      resolution: "HD",
+      monogram: "PAWN",
+      palette: ["#ca8a04", "#1c1917"],
+      logo: null,
+      plutoId: "6aab1f18c349e6a78bb489ad",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6aab1f18c349e6a78bb489ad/master.m3u8",
+      shows: [
+        { title: "Pawn Stars: Rare Historical Artifacts", dur: 30, desc: "Rare coins, antique weaponry, rock memorabilia, and expert appraisals at the World Famous Gold & Silver Pawn Shop." },
+      ],
+    },
+    {
+      id: "american-pickers",
+      number: 606,
+      name: "American Pickers Plus",
+      category: "Science & Docs",
+      featured: false,
+      resolution: "HD",
+      monogram: "PICK",
+      palette: ["#b45309", "#292524"],
+      logo: null,
+      plutoId: "6565413e4261ca0008215320",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6565413e4261ca0008215320/master.m3u8",
+      shows: [
+        { title: "American Pickers: Barn Finds & Americana", dur: 60, desc: "Scouring backroads barns and collections across America for forgotten industrial and pop-culture relics." },
+      ],
+    },
+    {
+      id: "storage-wars",
+      number: 607,
+      name: "Storage Wars by A&E",
+      category: "Science & Docs",
+      featured: false,
+      resolution: "HD",
+      monogram: "STRG",
+      palette: ["#dc2626", "#1c1917"],
+      logo: null,
+      plutoId: "6887aaf4e3703b7d42b71a1e",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/6887aaf4e3703b7d42b71a1e/master.m3u8",
+      shows: [
+        { title: "Storage Wars Auction Marathon", dur: 30, desc: "Five minutes to peer inside padlocked lockers and bid on hidden treasure." },
+      ],
+    },
+    {
+      id: "pluto-tv-history",
+      number: 608,
+      name: "Pluto TV History",
+      category: "Science & Docs",
+      featured: false,
+      resolution: "HD",
+      monogram: "HSTR",
+      palette: ["#92400e", "#1c1917"],
+      logo: null,
+      plutoId: "5a4d35dfa5c02e717a234f86",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5a4d35dfa5c02e717a234f86/master.m3u8",
+      shows: [
+        { title: "World History & Civilizations", dur: 60, desc: "Epic historical specials covering ancient empires, revolutions, aviation, and maritime exploration." },
+      ],
+    },
+    {
+      id: "history-hit",
+      number: 609,
+      name: "History Hit",
+      category: "Science & Docs",
+      featured: false,
+      resolution: "1080p",
+      monogram: "HHIT",
+      palette: ["#b91c1c", "#1c1917"],
+      logo: null,
+      relayFirst: true,
+      streamUrl: "https://lds-timeline-rakuten.amagi.tv/playlist.m3u8",
+      shows: [
+        { title: "Timeline Archaeology & Battles", dur: 60, desc: "Historian-led field expeditions inside castles, sunken warships, and Roman frontiers." },
+      ],
+    },
+    {
+      id: "pluto-tv-science",
+      number: 610,
+      name: "Pluto TV Science",
+      category: "Science & Docs",
+      featured: false,
+      resolution: "HD",
+      monogram: "PSCI",
+      palette: ["#0284c7", "#082f49"],
+      logo: null,
+      plutoId: "563a970aa1a1f7fe7c9daad7",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/563a970aa1a1f7fe7c9daad7/master.m3u8",
+      shows: [
+        { title: "Frontiers of Physics & Space", dur: 60, desc: "Space exploration, futurism, engineering mysteries, and scientific discovery." },
+      ],
+    },
+    {
+      id: "smithsonian-selects",
+      number: 611,
+      name: "Smithsonian Channel Selects",
+      category: "Science & Docs",
+      featured: false,
+      resolution: "HD",
+      monogram: "SMTH",
+      palette: ["#eab308", "#0f172a"],
+      logo: null,
+      plutoId: "5f21ea08007a49000762d349",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f21ea08007a49000762d349/master.m3u8",
+      shows: [
+        { title: "Air Disasters & Aerial America", dur: 60, desc: "Aviation investigations, museum treasures, and high-altitude cinematography from Smithsonian Channel." },
+      ],
+    },
     {
       id: "bbc-earth",
-      number: 601,
+      number: 612,
       name: "BBC Earth",
       category: "Science & Docs",
       featured: true,
@@ -621,15 +1138,14 @@
       shows: [
         { title: "Blue Planet & Deep Ocean", dur: 60, desc: "Breathtaking natural history cinematography exploring coral reefs, polar seas, and deep trenches." },
         { title: "Dynasties of the Wild", dur: 60, desc: "Intimate wildlife portraits filmed across Patagonia, the Serengeti, and the Arctic." },
-        { title: "Wonders of the Solar System", dur: 60, desc: "Exploring cosmic physics, planetary atmospheres, and Earth's place in the universe." },
       ],
     },
     {
       id: "curiosity-now",
-      number: 602,
+      number: 613,
       name: "Curiosity NOW",
       category: "Science & Docs",
-      featured: true,
+      featured: false,
       resolution: "1080p",
       monogram: "CURI",
       palette: ["#0284c7", "#0c4a6e"],
@@ -637,12 +1153,11 @@
       streamUrl: "https://eafbca58.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/U2VsZWN0VFZfQ3VyaW9zaXR5Tk9XVVNfSExT/playlist.m3u8",
       shows: [
         { title: "Deep Time & Astrophysics", dur: 60, desc: "CuriosityStream science originals exploring black holes, exoplanets, and evolutionary history." },
-        { title: "Engineering Megastructures", dur: 60, desc: "Inside high-speed rail tunnels, suspension bridges, and next-gen aerospace." },
       ],
     },
     {
       id: "magellantv-now",
-      number: 603,
+      number: 614,
       name: "MagellanTV Now",
       category: "Science & Docs",
       featured: false,
@@ -653,12 +1168,11 @@
       streamUrl: "https://amg00376-magellan-amg00376c5-samsung-au-1708.playouts.now.amagi.tv/playlist/amg00376-magellantv-magellantvnowww-samsungau/playlist.m3u8",
       shows: [
         { title: "Orbital Frontiers", dur: 60, desc: "Deep-space probes, telescope discoveries, and planetary geology documentaries." },
-        { title: "Ancient Civilizations", dur: 60, desc: "Archaeological expeditions uncovering lost cities and maritime trade routes." },
       ],
     },
     {
       id: "documentary-plus",
-      number: 604,
+      number: 615,
       name: "Documentary+",
       category: "Science & Docs",
       featured: false,
@@ -669,12 +1183,11 @@
       streamUrl: "https://ef79b15c8c7c46c7a9de9d33001dbd07.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-859-DOCUMENTARYPLUS-DOCUMENTARYPLUS/mt/documentaryplus/859/hls/master/playlist.m3u8",
       shows: [
         { title: "Festival Non-Fiction Spotlight", dur: 90, desc: "Acclaimed feature documentaries and short films from Sundance, SXSW, and Tribeca." },
-        { title: "Human Stories & Cinema Verite", dur: 60, desc: "Unforgettable non-fiction filmmaking." },
       ],
     },
     {
       id: "inwonder-science",
-      number: 605,
+      number: 616,
       name: "InWonder Science",
       category: "Science & Docs",
       featured: false,
@@ -685,27 +1198,10 @@
       streamUrl: "https://amg00861-terninternation-inwonder-samsungau-1k63k.amagi.tv/playlist/amg00861-terninternation-inwonder-samsungau/playlist.m3u8",
       shows: [
         { title: "How the Universe Works", dur: 60, desc: "Laboratory experiments, propulsion technology, and modern engineering marvels." },
-        { title: "Impossible Engineering", dur: 60, desc: "Tracing the physics breakthroughs behind modern skyscrapers and spacecraft." },
-      ],
-    },
-    {
-      id: "autentic-history",
-      number: 606,
-      name: "Autentic History",
-      category: "Science & Docs",
-      featured: false,
-      resolution: "1080p",
-      monogram: "HIST",
-      palette: ["#92400e", "#292524"],
-      logo: null,
-      streamUrl: "https://9e754fa707344ccca6d84955c8fcaf36.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/RlaxxTV-eu_AutenticHistory/playlist.m3u8",
-      shows: [
-        { title: "20th Century Turning Points", dur: 60, desc: "Rare archival film restorations chronicling pivotal moments in world history." },
-        { title: "Empires & Explorers", dur: 60, desc: "European and global historical documentaries." },
       ],
     },
 
-    // 700s — Lifestyle, Anime & Nature
+    // 700s — Lifestyle, Craft, Anime & Nature
     {
       id: "bob-ross-channel",
       number: 701,
@@ -717,15 +1213,47 @@
       palette: ["#15803d", "#14532d"],
       logo: null,
       streamUrl: "https://wurlcineverse.global.transmit.live/hls/678863ef58870f59fceabf94/v1/cinedigm_entertainment_corp_thebobrosschannel_1/vizio_us/latest/main/hls/playlist.m3u8",
+      backupPlutoId: "5f36d726234ce10007784f2a",
       shows: [
         { title: "The Joy of Painting: Mountain Retreat", dur: 30, desc: "Happy little pines, titanium white snowcaps, and soothing wet-on-wet oil painting with Bob Ross." },
-        { title: "The Joy of Painting: Crimson Sunset", dur: 30, desc: "Warm alizarin crimson skies reflected across a quiet woodland lake." },
         { title: "The Joy of Painting: Winter Cabin", dur: 30, desc: "Palette-knife cabin tucked beside frosty evergreens — zero mistakes, only happy accidents." },
       ],
     },
     {
-      id: "pbs-nature",
+      id: "this-old-house",
       number: 702,
+      name: "This Old House",
+      category: "Lifestyle & Anime",
+      featured: false,
+      resolution: "1080p",
+      monogram: "TOH",
+      palette: ["#0369a1", "#1e3a8a"],
+      logo: "https://i.imgur.com/nrVLyE6.png",
+      streamUrl: "https://thisoldhouse-2-us.roku.wurl.tv/playlist.m3u8",
+      backupPlutoId: "5d51e791b7dba3b2ae990ab2",
+      shows: [
+        { title: "This Old House & Ask This Old House", dur: 30, desc: "Master carpentry, historic home renovations, plumbing, and fine woodworking craftsmanship." },
+      ],
+    },
+    {
+      id: "antiques-roadshow",
+      number: 703,
+      name: "PBS Antiques Roadshow",
+      category: "Lifestyle & Anime",
+      featured: false,
+      resolution: "HD",
+      monogram: "ANTQ",
+      palette: ["#b45309", "#451a03"],
+      logo: null,
+      plutoId: "636c2b3c55d2e700074105c4",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/636c2b3c55d2e700074105c4/master.m3u8",
+      shows: [
+        { title: "Antiques Roadshow Appraisals", dur: 60, desc: "Heirlooms, fine art, and attic discoveries appraised for jaw-dropping auction values." },
+      ],
+    },
+    {
+      id: "pbs-nature",
+      number: 704,
       name: "PBS Nature",
       category: "Lifestyle & Anime",
       featured: false,
@@ -736,12 +1264,11 @@
       streamUrl: "https://d3mr43kyql7wgk.cloudfront.net/PBS_Nature.m3u8",
       shows: [
         { title: "Nature: American Wildlands", dur: 60, desc: "Yellowstone wolves, Pacific kelp forests, and Rocky Mountain wildlife ecosystems." },
-        { title: "Living Planet", dur: 60, desc: "High-definition wildlife photography and conservation stories." },
       ],
     },
     {
       id: "tastemade",
-      number: 703,
+      number: 705,
       name: "Tastemade",
       category: "Lifestyle & Anime",
       featured: false,
@@ -752,12 +1279,11 @@
       streamUrl: "https://rakutenaa-tm-intl-aus-rakuten-eu-n1gtg.amagi.tv/playlist/rakutenAA-tm-intl-aus-rakuten-eu/playlist.m3u8",
       shows: [
         { title: "Worth the Trip & Street Food", dur: 60, desc: "Wood-fired kitchens, artisan bakeries, and culinary traditions around the world." },
-        { title: " Struggle Meals & Home Kitchen", dur: 30, desc: "Inventive, chef-tested recipes and kitchen craft." },
       ],
     },
     {
       id: "tastemade-travel",
-      number: 704,
+      number: 706,
       name: "Tastemade Travel",
       category: "Lifestyle & Anime",
       featured: false,
@@ -768,15 +1294,14 @@
       streamUrl: "https://d6ef3usc6d9cl.cloudfront.net/Tastemade_Travel.m3u8",
       shows: [
         { title: "Beyond the Postcard", dur: 60, desc: "Hidden coastal villages, mountain railways, and architecture design tours." },
-        { title: "Weekend Wanderlust", dur: 60, desc: "Global destinations filmed in 1080p." },
       ],
     },
     {
       id: "retrocrush-anime",
-      number: 705,
+      number: 707,
       name: "RetroCrush Anime",
       category: "Lifestyle & Anime",
-      featured: true,
+      featured: false,
       resolution: "1080p",
       monogram: "ANME",
       palette: ["#e11d48", "#1e293b"],
@@ -784,27 +1309,11 @@
       streamUrl: "https://linear-899.frequency.stream/dist/cineverse/899/hls/master/playlist.m3u8",
       shows: [
         { title: "Golden Era Anime Block", dur: 60, desc: "Hand-drawn cel-animated cyber-noir, mecha classics, and iconic 80s/90s Japanese anime series." },
-        { title: "Late Night OVA Feature", dur: 60, desc: "Cult anime films and vintage series streaming uncut." },
-      ],
-    },
-    {
-      id: "inwild",
-      number: 706,
-      name: "INWILD Wildlife",
-      category: "Lifestyle & Anime",
-      featured: false,
-      resolution: "1080p",
-      monogram: "WILD",
-      palette: ["#15803d", "#052e16"],
-      logo: null,
-      streamUrl: "https://amg00861-terninternation-inwild-samsunguk-w5wic.amagi.tv/playlist/amg00861-terninternation-inwild-samsunguk/playlist.m3u8",
-      shows: [
-        { title: "Untamed Sanctuaries", dur: 60, desc: "Close-up wildlife documentaries across rain forests, savannas, and coral atolls." },
       ],
     },
     {
       id: "bark-tv",
-      number: 707,
+      number: 708,
       name: "Bark TV",
       category: "Lifestyle & Anime",
       featured: false,
@@ -818,21 +1327,21 @@
       ],
     },
 
-    // 800s — Music TV
+    // 800s — Music TV (Authenticated Pluto v4 Stitcher + Direct HD)
     {
       id: "vevo-80s",
       number: 801,
       name: "Vevo '80s",
       category: "Music TV",
-      featured: true,
-      resolution: "1080p",
+      featured: false,
+      resolution: "HD",
       monogram: "V80",
       palette: ["#ea580c", "#1e293b"],
       logo: null,
-      streamUrl: "https://d3svsvgc81yfe1.cloudfront.net/Vevo_80s.m3u8",
+      plutoId: "5fd7b8bf927e090007685853",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5fd7b8bf927e090007685853/master.m3u8",
       shows: [
         { title: "Synthwave & New Wave Anthems", dur: 60, desc: "Non-stop 1980s music videos: synth-pop, stadium rock, and MTV-era classics." },
-        { title: "'80s Rewind Countdown", dur: 60, desc: "Iconic chart-topping hits from 1980 through 1989." },
       ],
     },
     {
@@ -841,11 +1350,12 @@
       name: "Vevo '90s",
       category: "Music TV",
       featured: false,
-      resolution: "1080p",
+      resolution: "HD",
       monogram: "V90",
       palette: ["#0284c7", "#0f172a"],
       logo: null,
-      streamUrl: "https://d29u7uq3k6xqk0.cloudfront.net/Vevo_90s.m3u8",
+      plutoId: "5fd7bb1f86d94a000796e2c2",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5fd7bb1f86d94a000796e2c2/master.m3u8",
       shows: [
         { title: "'90s Alternative, R&B & Grunge", dur: 60, desc: "Unforgettable music videos from the golden age of 1990s alternative rock, hip-hop, and pop." },
       ],
@@ -856,11 +1366,12 @@
       name: "Vevo 2K",
       category: "Music TV",
       featured: false,
-      resolution: "1080p",
+      resolution: "HD",
       monogram: "V2K",
       palette: ["#0d9488", "#134e4a"],
       logo: null,
-      streamUrl: "https://d3150hggbcolbo.cloudfront.net/Vevo_2K.m3u8",
+      plutoId: "5fd7bca3e0a4ee0007a38e8c",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5fd7bca3e0a4ee0007a38e8c/master.m3u8",
       shows: [
         { title: "Y2K Throwback Hits", dur: 60, desc: "2000s chart toppers, indie rock breakouts, and TRL-era music video favorites." },
       ],
@@ -871,18 +1382,51 @@
       name: "Vevo '70s",
       category: "Music TV",
       featured: false,
-      resolution: "1080p",
+      resolution: "HD",
       monogram: "V70",
       palette: ["#b45309", "#451a03"],
       logo: null,
-      streamUrl: "https://d341pfs1smb2ef.cloudfront.net/Vevo_70s.m3u8",
+      plutoId: "5f32f26bcd8aea00071240e5",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f32f26bcd8aea00071240e5/master.m3u8",
       shows: [
         { title: "Vinyl Gold: '70s Soul, Funk & Rock", dur: 60, desc: "Live concert performances and vintage promo videos from the 1970s." },
       ],
     },
     {
-      id: "avang-music",
+      id: "vevo-rock",
       number: 805,
+      name: "Vevo Rock",
+      category: "Music TV",
+      featured: false,
+      resolution: "HD",
+      monogram: "ROCK",
+      palette: ["#b91c1c", "#18181b"],
+      logo: null,
+      plutoId: "61d4b38226b8a50007fe03a6",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/61d4b38226b8a50007fe03a6/master.m3u8",
+      shows: [
+        { title: "Classic, Alternative & Hard Rock Anthems", dur: 60, desc: "Guitar-driven rock videos spanning classic stadium legends to modern rock." },
+      ],
+    },
+    {
+      id: "yo-mtv",
+      number: 806,
+      name: "Yo! MTV",
+      category: "Music TV",
+      featured: false,
+      resolution: "HD",
+      monogram: "MTV",
+      palette: ["#eab308", "#18181b"],
+      logo: null,
+      plutoId: "5d14fc31252d35decbc4080b",
+      streamUrl: "https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5d14fc31252d35decbc4080b/master.m3u8",
+      shows: [
+        { title: "Yo! MTV Classic Hip-Hop & R&B", dur: 60, desc: "Golden-era hip-hop videos, freestyle sessions, and MTV classics." },
+      ],
+    },
+    {
+      id: "avang-music",
+      number: 807,
       name: "Avang Music TV",
       category: "Music TV",
       featured: false,
@@ -903,29 +1447,31 @@
     { id: "featured", label: "Featured" },
     { id: "News & World", label: "News & World" },
     { id: "Weather", label: "Weather" },
-    { id: "Sports & Action", label: "Sports & Action" },
+    { id: "Sports & Action", label: "Stunts & Sports" },
     { id: "Movies & Classics", label: "Movies & Classics" },
-    { id: "Crime & Sci-Fi", label: "Crime & Sci-Fi" },
-    { id: "Comedy & Pop", label: "Comedy & Pop" },
-    { id: "Science & Docs", label: "Science & Docs" },
-    { id: "Lifestyle & Anime", label: "Lifestyle & Anime" },
+    { id: "Crime & Sci-Fi", label: "Sci-Fi & Crime" },
+    { id: "Comedy & Pop", label: "Comedy & Viral" },
+    { id: "Science & Docs", label: "History & Science" },
+    { id: "Lifestyle & Anime", label: "Home & Lifestyle" },
     { id: "Music TV", label: "Music TV" },
-    { id: "Custom", label: "Custom M3U" },
+    { id: "Custom", label: "Added Channels" },
   ];
 
   const DISCOVER_CATEGORIES = [
-    { id: "us", label: "United States" },
-    { id: "news", label: "Global News" },
-    { id: "movies", label: "Movies" },
-    { id: "sports", label: "Sports" },
+    { id: "pluto", label: "★ Pluto TV Verified (470+)" },
+    { id: "us", label: "US Free-to-Air" },
+    { id: "entertainment", label: "Entertainment" },
     { id: "science", label: "Science" },
-    { id: "documentary", label: "Documentary" },
+    { id: "documentary", label: "History & Docs" },
+    { id: "sports", label: "Sports & Action" },
+    { id: "auto", label: "Auto & Racing" },
+    { id: "outdoor", label: "Outdoor & Extreme" },
+    { id: "movies", label: "Movies" },
     { id: "comedy", label: "Comedy" },
     { id: "classic", label: "Classic TV" },
-    { id: "animation", label: "Animation" },
+    { id: "news", label: "World News" },
     { id: "music", label: "Music" },
     { id: "weather", label: "Weather" },
-    { id: "relax", label: "Nature & Relax" },
   ];
 
   /* ========================================================================
@@ -1203,11 +1749,13 @@
      ======================================================================== */
 
   const DEFAULT_FAVORITES = [
+    "people-are-awesome",
+    "modern-marvels",
+    "ancient-aliens",
+    "mythbusters",
     "abc-news-live",
     "red-bull-tv",
     "mst3k",
-    "doctor-who-classic",
-    "bbc-earth",
     "bob-ross-channel",
   ];
 
@@ -1227,16 +1775,20 @@
     customChannels: [],
     dvrTimers: [],
     dvrRecordings: [],
+    plutoGuideMap: new Map(), // plutoId -> { timelines, logo, summary, category }
 
     vodCategory: "All Titles",
     vodSpotlightIdx: 0,
 
-    // Playback state
+    // Playback & multi-CDN failover state
     mode: "live", // live | vod | dvr
     currentChannel: null,
     currentVod: null,
     currentDvrItem: null,
     usingRelay: false,
+    streamQueue: [],
+    streamQueueIdx: 0,
+    tuneWatchdog: null,
     activeBlobUrl: null,
     hls: null,
     isPlaying: false,
@@ -1262,9 +1814,9 @@
       meta: null,
     },
 
-    // Global Directory
+    // Global & Pluto TV FAST Directory
     discover: {
-      category: "us",
+      category: "pluto",
       query: "",
       channels: [],
       total: 0,
@@ -1349,11 +1901,78 @@
   }
 
   /* ========================================================================
-     4. ALL CHANNELS & ROLLING EPG SCHEDULE ENGINE
+     4. ALL CHANNELS, PLUTO LIVE GUIDE SYNC & ROLLING EPG SCHEDULE ENGINE
      ======================================================================== */
+
+  function extractPlutoIdFromUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return null;
+    const jmpMatch = rawUrl.match(/jmp2\.uk\/plu-([0-9a-f]{24})\.m3u8/i);
+    if (jmpMatch) return jmpMatch[1].toLowerCase();
+    if (!/[?&]jwt=/i.test(rawUrl)) {
+      const plutoMatch = rawUrl.match(/pluto\.tv\/.*\/channel\/([0-9a-f]{24})\/master\.m3u8/i);
+      if (plutoMatch) return plutoMatch[1].toLowerCase();
+    }
+    const localMatch = rawUrl.match(/\/api\/iptv\/pluto\/stream(?:\/|\?id=)([0-9a-f]{24})/i);
+    if (localMatch) return localMatch[1].toLowerCase();
+    return null;
+  }
+
+  function getChannelPlutoId(channel) {
+    if (!channel) return null;
+    if (channel.plutoId && /^[0-9a-f]{24}$/i.test(String(channel.plutoId))) {
+      return String(channel.plutoId).toLowerCase();
+    }
+    return extractPlutoIdFromUrl(channel.streamUrl);
+  }
 
   function getAllChannels() {
     return [...FLAGSHIP_CHANNELS, ...state.customChannels];
+  }
+
+  async function syncPlutoLiveGuide() {
+    try {
+      const res = await fetch("/api/iptv/pluto/guide");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!Array.isArray(data?.channels) || data.channels.length === 0) return;
+
+      const nextMap = new Map();
+      for (const item of data.channels) {
+        if (item?.plutoId) {
+          nextMap.set(String(item.plutoId).toLowerCase(), item);
+        }
+      }
+      state.plutoGuideMap = nextMap;
+
+      let customMutated = false;
+      for (const ch of getAllChannels()) {
+        const pid =
+          getChannelPlutoId(ch) ||
+          (ch.backupPlutoId ? String(ch.backupPlutoId).toLowerCase() : null);
+        if (!pid) continue;
+        const guideEntry = nextMap.get(pid);
+        if (guideEntry?.logo && !ch.logo) {
+          ch.logo = guideEntry.logo;
+          if (state.customChannels.includes(ch)) customMutated = true;
+        }
+      }
+      if (customMutated) {
+        writeStorageJson(STORAGE_KEYS.customChannels, state.customChannels);
+      }
+
+      if (state.mode === "live" && state.currentChannel) {
+        const { current } = getCurrentAndNextForChannel(state.currentChannel);
+        const showEl = document.getElementById("osd-show-title");
+        if (showEl && current) showEl.textContent = current.title;
+      }
+      renderInspector();
+      renderFavoritesShelf();
+      if (state.activeView === "live") {
+        renderEpgMatrix();
+      }
+    } catch {
+      // Non-fatal: deterministic EPG schedule remains active
+    }
   }
 
   function getChannelShows(channel) {
@@ -1374,10 +1993,7 @@
     ];
   }
 
-  /**
-   * Deterministic rolling EPG schedule aligned to 30-minute broadcast boundaries.
-   */
-  function getChannelSchedule(channel, windowStartMs, windowEndMs) {
+  function computeDeterministicSchedule(channel, windowStartMs, windowEndMs) {
     const shows = getChannelShows(channel);
     const cycleMin = shows.reduce((acc, s) => acc + (s.dur || 60), 0);
     const cycleMs = cycleMin * 60000;
@@ -1420,6 +2036,60 @@
     }
 
     return blocks;
+  }
+
+  /**
+   * Overlays real-time Pluto TV broadcast episode schedules when available,
+   * seamlessly stitched with deterministic blocks outside the live API window.
+   */
+  function getChannelSchedule(channel, windowStartMs, windowEndMs) {
+    const fallbackBlocks = computeDeterministicSchedule(channel, windowStartMs, windowEndMs);
+    const pid =
+      getChannelPlutoId(channel) ||
+      (channel?.backupPlutoId ? String(channel.backupPlutoId).toLowerCase() : null);
+    const liveEntry = pid ? state.plutoGuideMap.get(pid) : null;
+    if (!liveEntry || !Array.isArray(liveEntry.timelines) || liveEntry.timelines.length === 0) {
+      return fallbackBlocks;
+    }
+
+    const liveBlocks = liveEntry.timelines
+      .filter((tl) => tl.endMs > windowStartMs && tl.startMs < windowEndMs)
+      .sort((a, b) => a.startMs - b.startMs)
+      .map((tl) => ({
+        id: `${channel.id}-pluto-${tl.startMs}`,
+        channelId: channel.id,
+        title: tl.title,
+        desc: tl.description || liveEntry.summary || `Live broadcast on ${channel.name}.`,
+        startMs: tl.startMs,
+        endMs: tl.endMs,
+        durationMin: Math.max(5, Math.round((tl.endMs - tl.startMs) / 60000)),
+      }));
+
+    if (liveBlocks.length === 0) {
+      return fallbackBlocks;
+    }
+
+    const firstLiveStart = liveBlocks[0].startMs;
+    const lastLiveEnd = liveBlocks[liveBlocks.length - 1].endMs;
+    const leading = [];
+    const trailing = [];
+
+    for (const fb of fallbackBlocks) {
+      if (fb.startMs < firstLiveStart && firstLiveStart > windowStartMs) {
+        const clippedEnd = Math.min(fb.endMs, firstLiveStart);
+        if (clippedEnd - fb.startMs >= 300000) {
+          leading.push({ ...fb, endMs: clippedEnd });
+        }
+      }
+      if (fb.endMs > lastLiveEnd && lastLiveEnd < windowEndMs) {
+        const clippedStart = Math.max(fb.startMs, lastLiveEnd);
+        if (fb.endMs - clippedStart >= 300000) {
+          trailing.push({ ...fb, startMs: clippedStart });
+        }
+      }
+    }
+
+    return [...leading, ...liveBlocks, ...trailing];
   }
 
   function getCurrentAndNextForChannel(channel) {
@@ -1679,7 +2349,7 @@
   }
 
   /* ========================================================================
-     7. ADAPTIVE VIDEO STREAMING & EDGE AUTO-HEALING ENGINE
+     7. ADAPTIVE VIDEO STREAMING, PLUTO V4 EDGE & MULTI-CDN FAILOVER ENGINE
      ======================================================================== */
 
   const videoEl = document.getElementById("iptv-video");
@@ -1688,7 +2358,19 @@
     return `/api/iptv/stream?url=${encodeURIComponent(rawUrl)}`;
   }
 
+  function buildPlutoStreamUrl(plutoId) {
+    return `/api/iptv/pluto/stream/${encodeURIComponent(plutoId)}/master.m3u8`;
+  }
+
+  function clearTuneWatchdog() {
+    if (state.tuneWatchdog) {
+      clearTimeout(state.tuneWatchdog);
+      state.tuneWatchdog = null;
+    }
+  }
+
   function destroyHls() {
+    clearTuneWatchdog();
     if (state.hls) {
       try {
         state.hls.destroy();
@@ -1745,12 +2427,116 @@
     sel.appendChild(el("option", { value: "-1", text: defaultLabel }));
   }
 
-  function loadHlsOrNativeStream(targetUrl, allowAutoRelayFallback) {
+  function buildChannelStreamQueue(channel, forceRelay = false) {
+    const candidates = [];
+    const seen = new Set();
+    const pushCandidate = (url, label, isRelay) => {
+      if (!url || seen.has(url)) return;
+      seen.add(url);
+      candidates.push({ url, label, isRelay });
+    };
+
+    const primaryPlutoId = getChannelPlutoId(channel);
+    const rawStream = channel.streamUrl || "";
+    const isHttpOnly = /^http:\/\//i.test(rawStream);
+    const preferRelayPrimary = Boolean(forceRelay) || Boolean(channel.relayFirst) || isHttpOnly;
+
+    if (primaryPlutoId) {
+      pushCandidate(buildPlutoStreamUrl(primaryPlutoId), "PLUTO EDGE", true);
+    }
+
+    if (rawStream && !extractPlutoIdFromUrl(rawStream)) {
+      if (preferRelayPrimary) {
+        pushCandidate(buildEdgeRelayUrl(rawStream), "RELAY", true);
+        if (!isHttpOnly && !forceRelay) {
+          pushCandidate(rawStream, "HLS", false);
+        }
+      } else {
+        pushCandidate(rawStream, "HLS", false);
+        pushCandidate(buildEdgeRelayUrl(rawStream), "RELAY", true);
+      }
+    } else if (rawStream && !primaryPlutoId) {
+      pushCandidate(buildEdgeRelayUrl(rawStream), "RELAY", true);
+    }
+
+    if (Array.isArray(channel.backupUrls)) {
+      for (const bUrl of channel.backupUrls) {
+        if (!bUrl) continue;
+        const bPluto = extractPlutoIdFromUrl(bUrl);
+        if (bPluto) {
+          pushCandidate(buildPlutoStreamUrl(bPluto), "PLUTO BACKUP", true);
+        } else {
+          if (!/^http:\/\//i.test(bUrl) && !forceRelay) {
+            pushCandidate(bUrl, "BACKUP HLS", false);
+          }
+          pushCandidate(buildEdgeRelayUrl(bUrl), "BACKUP RELAY", true);
+        }
+      }
+    }
+
+    if (channel.backupPlutoId && /^[0-9a-f]{24}$/i.test(String(channel.backupPlutoId))) {
+      pushCandidate(
+        buildPlutoStreamUrl(String(channel.backupPlutoId).toLowerCase()),
+        "PLUTO BACKUP",
+        true
+      );
+    }
+
+    return candidates;
+  }
+
+  function advanceStreamFailover(reason = "") {
+    clearTuneWatchdog();
+    if (state.mode !== "live" || !state.currentChannel) return false;
+    const nextIdx = state.streamQueueIdx + 1;
+    if (nextIdx >= state.streamQueue.length) {
+      return false;
+    }
+    state.streamQueueIdx = nextIdx;
+    const nextCandidate = state.streamQueue[nextIdx];
+    state.usingRelay = Boolean(nextCandidate.isRelay);
+
+    const ch = state.currentChannel;
+    document.getElementById("osd-tech-badge").textContent =
+      `${ch.resolution || "HD"} · ${nextCandidate.label}`;
+    setStageLoading(
+      true,
+      `Switching CH ${ch.number || ""} to ${nextCandidate.label}`,
+      reason || "Auto-healing stream transport via Cloudflare Edge…"
+    );
+    loadStreamCandidate(nextCandidate);
+    return true;
+  }
+
+  function showTerminalStreamError() {
+    clearTuneWatchdog();
+    setStageLoading(false);
+    setStageError(
+      true,
+      "Broadcast feed temporarily unavailable",
+      "Upstream broadcaster may be offline or geo-restricted. Try Edge Relay, Retry, or surf to the next live channel."
+    );
+  }
+
+  function loadStreamCandidate(candidate) {
+    const targetUrl = candidate.url;
+    const badgeLabel = candidate.label || (candidate.isRelay ? "RELAY" : "HLS");
+
     destroyHls();
     revokeActiveBlob();
     setStageError(false);
 
-    const isHlsUrl = /\.m3u8(\?|$)/i.test(targetUrl) || targetUrl.includes("/api/iptv/stream");
+    videoEl.onerror = null;
+    state.tuneWatchdog = setTimeout(() => {
+      if (!advanceStreamFailover("Feed response timed out — switching to backup transport…")) {
+        showTerminalStreamError();
+      }
+    }, 11000);
+
+    const isHlsUrl =
+      /\.m3u8(\?|$)/i.test(targetUrl) ||
+      targetUrl.includes("/api/iptv/stream") ||
+      targetUrl.includes("/api/iptv/pluto/stream");
 
     if (isHlsUrl && window.Hls && window.Hls.isSupported()) {
       const hls = new window.Hls({
@@ -1766,6 +2552,7 @@
       hls.attachMedia(videoEl);
 
       hls.on(window.Hls.Events.MANIFEST_PARSED, (_evt, data) => {
+        clearTuneWatchdog();
         setStageLoading(false);
         const sel = document.getElementById("video-quality-select");
         if (sel && Array.isArray(data.levels) && data.levels.length > 0) {
@@ -1784,8 +2571,7 @@
             sel.appendChild(el("option", { value: String(idx), text: label }));
           });
           if (maxHeight > 0) {
-            document.getElementById("osd-tech-badge").textContent =
-              `${maxHeight}p · ${state.usingRelay ? "RELAY" : "HLS"}`;
+            document.getElementById("osd-tech-badge").textContent = `${maxHeight}p · ${badgeLabel}`;
           }
         }
         attemptPlayWithAutoplayFallback();
@@ -1797,29 +2583,20 @@
           hls.recoverMediaError();
           return;
         }
-        // Auto-heal via Cloudflare Worker Edge HLS Manifest & Segment Relay!
-        if (allowAutoRelayFallback && !state.usingRelay && state.currentChannel) {
-          state.usingRelay = true;
-          setStageLoading(
-            true,
-            `Routing CH ${state.currentChannel.number || ""} via Edge Relay`,
-            "Healing CORS / upstream transport…"
-          );
-          loadHlsOrNativeStream(buildEdgeRelayUrl(state.currentChannel.streamUrl), false);
-          return;
+        if (!advanceStreamFailover("Healing CORS / upstream CDN transport via Edge…")) {
+          showTerminalStreamError();
         }
-        setStageLoading(false);
-        setStageError(
-          true,
-          "Broadcast feed temporarily unavailable",
-          "Try routing via Edge Relay or surf to the next live channel."
-        );
       });
       return;
     }
 
-    // Native HLS (Safari/iOS) or direct MP4 VOD
+    // Native HLS (Safari/iOS) or direct stream URL
     resetQualityDropdown(state.mode === "vod" ? "VOD HD" : "Native HLS");
+    videoEl.onerror = () => {
+      if (!advanceStreamFailover("Direct playback rejected — routing via Edge Relay…")) {
+        showTerminalStreamError();
+      }
+    };
     videoEl.src = targetUrl;
     videoEl.load();
     attemptPlayWithAutoplayFallback();
@@ -1836,11 +2613,20 @@
     videoEl.onerror = null;
     videoEl.setAttribute("crossorigin", "anonymous");
 
+    const queue = buildChannelStreamQueue(channel, forceRelay);
+    const firstCandidate = queue[0] || {
+      url: buildEdgeRelayUrl(channel.streamUrl || ""),
+      label: "RELAY",
+      isRelay: true,
+    };
+
     state.mode = "live";
     state.currentChannel = channel;
     state.currentVod = null;
     state.currentDvrItem = null;
-    state.usingRelay = Boolean(forceRelay);
+    state.streamQueue = queue;
+    state.streamQueueIdx = 0;
+    state.usingRelay = Boolean(firstCandidate.isRelay);
 
     writeStorageJson(STORAGE_KEYS.prefs, {
       lastChannelId: channel.id,
@@ -1853,7 +2639,7 @@
     document.getElementById("osd-ch-name").textContent = channel.name;
     document.getElementById("osd-show-title").textContent = current ? current.title : "Live Broadcast";
     document.getElementById("osd-tech-badge").textContent =
-      `${channel.resolution || "HD"} · ${forceRelay ? "RELAY" : "HLS"}`;
+      `${channel.resolution || "HD"} · ${firstCandidate.label}`;
     document.getElementById("video-speed-select").hidden = true;
     videoEl.playbackRate = 1;
 
@@ -1863,19 +2649,24 @@
       current ? `Now Airing: ${current.title}` : "Connecting to live broadcast…"
     );
 
-    const streamSrc = forceRelay ? buildEdgeRelayUrl(channel.streamUrl) : channel.streamUrl;
-    loadHlsOrNativeStream(streamSrc, !forceRelay);
+    loadStreamCandidate(firstCandidate);
 
     syncFavoriteButtons();
     renderInspector();
     renderFavoritesShelf();
     renderEpgRowsOnlyHighlight();
+
+    const plutoId = getChannelPlutoId(channel);
+    const publicCastUrl = plutoId
+      ? `${window.location.origin}${buildPlutoStreamUrl(plutoId)}`
+      : channel.streamUrl;
+
     broadcastToCastReceiver({
       type: "load",
       mode: "live",
       title: `CH ${channel.number || ""} · ${channel.name}`,
       subtitle: current ? current.title : "Live TV",
-      streamUrl: channel.streamUrl,
+      streamUrl: publicCastUrl,
     });
   }
 
@@ -2515,10 +3306,14 @@
     }
     const ch = state.currentChannel || FLAGSHIP_CHANNELS[0];
     const { current } = getCurrentAndNextForChannel(ch);
+    const pid = getChannelPlutoId(ch);
+    const publicUrl = pid
+      ? `${window.location.origin}${buildPlutoStreamUrl(pid)}`
+      : ch.streamUrl;
     return {
       title: `CH ${ch.number || ""} · ${ch.name}`,
       subtitle: current ? current.title : ch.category,
-      streamUrl: ch.streamUrl,
+      streamUrl: publicUrl,
       mimeType: "application/x-mpegurl",
       isLive: true,
     };
@@ -3024,7 +3819,24 @@
       ]);
       chTrigger.addEventListener("click", () => tuneChannel(ch));
 
-      const leftCell = el("div", { class: "epg-channel-cell" }, [favBtn, chTrigger]);
+      const isCustom = state.customChannels.some((c) => c.id === ch.id);
+      const cellChildren = [favBtn, chTrigger];
+      if (isCustom) {
+        const removeBtn = el("button", {
+          type: "button",
+          class: "epg-remove-custom-btn",
+          "aria-label": `Remove ${ch.name}`,
+          title: "Remove added channel from guide",
+          text: "✕",
+        });
+        removeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removeCustomChannel(ch.id);
+        });
+        cellChildren.push(removeBtn);
+      }
+
+      const leftCell = el("div", { class: "epg-channel-cell" }, cellChildren);
 
       // Program Blocks along 3-hour window
       const track = el("div", { class: "epg-programs-track" });
@@ -3444,7 +4256,15 @@
 
     if (!append) {
       grid.innerHTML = "";
-      grid.appendChild(el("div", { class: "iptv-empty-state", text: "Scanning global free-to-air directory…" }));
+      grid.appendChild(
+        el("div", {
+          class: "iptv-empty-state",
+          text:
+            state.discover.category === "pluto"
+              ? "Loading 470+ verified Pluto TV live FAST channels & current episodes…"
+              : "Scanning global free-to-air directory…",
+        })
+      );
     }
 
     try {
@@ -3465,7 +4285,10 @@
         : data.channels || [];
 
       if (totalLabel) {
-        totalLabel.textContent = `${state.discover.total.toLocaleString()} Streams Found`;
+        totalLabel.textContent =
+          state.discover.category === "pluto"
+            ? `${state.discover.total.toLocaleString()} Verified FAST Channels`
+            : `${state.discover.total.toLocaleString()} Streams Found`;
       }
       renderDiscoverGrid();
       if (moreRow) {
@@ -3476,14 +4299,19 @@
       grid.appendChild(
         el("div", {
           class: "iptv-empty-state",
-          text: "Global directory temporarily unreachable — your 48 flagship channels remain live.",
+          text: "Channel directory temporarily unreachable — your 88 flagship channels remain live.",
         })
       );
     }
   }
 
   function addCustomOrDiscoveredChannel(rawCh) {
-    const existing = getAllChannels().find((c) => c.streamUrl === rawCh.streamUrl);
+    const detectedPlutoId = rawCh.plutoId || extractPlutoIdFromUrl(rawCh.streamUrl) || null;
+    const existing = getAllChannels().find(
+      (c) =>
+        (detectedPlutoId && getChannelPlutoId(c) === detectedPlutoId) ||
+        c.streamUrl === rawCh.streamUrl
+    );
     if (existing) {
       tuneChannel(existing);
       showToast(`Tuned existing channel CH ${existing.number} · ${existing.name}`);
@@ -3492,7 +4320,10 @@
 
     const nextNum =
       901 +
-      state.customChannels.reduce((maxOffset, c, idx) => Math.max(maxOffset, (c.number || 900) - 900, idx + 1), 0);
+      state.customChannels.reduce(
+        (maxOffset, c, idx) => Math.max(maxOffset, (c.number || 900) - 900, idx + 1),
+        0
+      );
 
     const added = {
       id: rawCh.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -3505,6 +4336,7 @@
       palette: ["#0284c7", "#1e293b"],
       logo: rawCh.logo || null,
       streamUrl: rawCh.streamUrl,
+      plutoId: detectedPlutoId,
     };
 
     state.customChannels.push(added);
@@ -3515,18 +4347,57 @@
     return added;
   }
 
+  function removeCustomChannel(channelId) {
+    const target = state.customChannels.find((c) => c.id === channelId);
+    state.customChannels = state.customChannels.filter((c) => c.id !== channelId);
+    writeStorageJson(STORAGE_KEYS.customChannels, state.customChannels);
+    if (state.favorites.has(channelId)) {
+      state.favorites.delete(channelId);
+      writeStorageJson(STORAGE_KEYS.favorites, Array.from(state.favorites));
+    }
+    if (state.currentChannel && state.currentChannel.id === channelId) {
+      tuneChannel(FLAGSHIP_CHANNELS[0]);
+    }
+    syncFavoriteButtons();
+    renderFavoritesShelf();
+    renderEpgCategories();
+    renderEpgMatrix();
+    if (state.activeView === "discover") {
+      renderDiscoverGrid();
+    }
+    updateMastheadSummary();
+    if (target) {
+      showToast(`Removed "${target.name}" from Live Guide`);
+    }
+  }
+
   function renderDiscoverGrid() {
     const grid = document.getElementById("discover-grid");
     if (!grid) return;
     grid.innerHTML = "";
 
     if (state.discover.channels.length === 0) {
-      grid.appendChild(el("div", { class: "iptv-empty-state", text: "No global streams matched your search." }));
+      grid.appendChild(
+        el("div", { class: "iptv-empty-state", text: "No streams matched your search." })
+      );
       return;
     }
 
+    const now = Date.now();
     state.discover.channels.forEach((ch) => {
-      const alreadyInGuide = getAllChannels().some((c) => c.streamUrl === ch.streamUrl);
+      const detectedPlutoId = ch.plutoId || extractPlutoIdFromUrl(ch.streamUrl) || null;
+      const existingCh = getAllChannels().find(
+        (c) =>
+          (detectedPlutoId && getChannelPlutoId(c) === detectedPlutoId) ||
+          c.streamUrl === ch.streamUrl
+      );
+
+      let onNowTitle = ch.onNowTitle || "";
+      if (!onNowTitle && detectedPlutoId) {
+        const liveEntry = state.plutoGuideMap.get(detectedPlutoId);
+        const slot = liveEntry?.timelines?.find((t) => now >= t.startMs && now < t.endMs);
+        if (slot) onNowTitle = slot.title;
+      }
 
       const previewBtn = el("button", {
         type: "button",
@@ -3536,13 +4407,14 @@
       previewBtn.addEventListener("click", () => {
         tuneChannel(
           {
-            id: ch.id,
-            number: 999,
+            id: existingCh ? existingCh.id : ch.id,
+            number: existingCh ? existingCh.number : 999,
             name: ch.name,
             category: ch.category || "Global",
             resolution: ch.resolution || "HD",
             streamUrl: ch.streamUrl,
             logo: ch.logo,
+            plutoId: detectedPlutoId,
           },
           false
         );
@@ -3552,7 +4424,7 @@
       const pinBtn = el("button", {
         type: "button",
         class: "iptv-btn iptv-btn--ghost",
-        text: alreadyInGuide ? "✓ In Guide" : "+ Add to Guide",
+        text: existingCh ? `✓ CH ${existingCh.number}` : "+ Add to Guide",
       });
       pinBtn.addEventListener("click", () => {
         const added = addCustomOrDiscoveredChannel(ch);
@@ -3560,21 +4432,62 @@
         showToast(`Added "${added.name}" as CH ${added.number} in your Live Guide!`);
       });
 
-      grid.appendChild(
-        el("article", { class: "discover-card" }, [
-          el("div", { class: "discover-card-head" }, [
-            buildChannelAvatar({ name: ch.name, logo: ch.logo, palette: ["#0f766e", "#0f172a"] }),
-            el("div", {}, [
-              el("div", { class: "discover-card-title", text: ch.name }),
-              el("div", {
-                class: "discover-card-sub",
-                text: `${ch.category || "Live"} · ${ch.resolution || "HLS"}${ch.country ? ` · ${ch.country}` : ""}`,
-              }),
-            ]),
+      const signalBtn = el("button", {
+        type: "button",
+        class: "discover-signal-btn",
+        title: "Probe live HLS stream signal via Cloudflare Edge",
+        text: detectedPlutoId ? "✓ FAST Live" : "⚡ Test",
+      });
+      if (detectedPlutoId) {
+        signalBtn.setAttribute("data-signal", "ok");
+      }
+      signalBtn.addEventListener("click", async () => {
+        signalBtn.textContent = "Testing…";
+        signalBtn.removeAttribute("data-signal");
+        try {
+          const res = await fetch(`/api/iptv/verify?url=${encodeURIComponent(ch.streamUrl)}`);
+          const body = await res.json();
+          if (body?.ok) {
+            signalBtn.setAttribute("data-signal", "ok");
+            signalBtn.textContent = body.isHls ? "✓ Live HLS" : "✓ Online";
+          } else {
+            signalBtn.setAttribute("data-signal", "dead");
+            signalBtn.textContent = "✕ Offline";
+          }
+        } catch {
+          signalBtn.setAttribute("data-signal", "dead");
+          signalBtn.textContent = "✕ Offline";
+        }
+      });
+
+      const cardChildren = [
+        el("div", { class: "discover-card-head" }, [
+          buildChannelAvatar({ name: ch.name, logo: ch.logo, palette: ["#0f766e", "#0f172a"] }),
+          el("div", {}, [
+            el("div", { class: "discover-card-title", text: ch.name }),
+            el("div", {
+              class: "discover-card-sub",
+              text: `${ch.category || "Live"} · ${ch.resolution || "HD"}${ch.country ? ` · ${ch.country}` : ""}`,
+            }),
           ]),
-          el("div", { class: "discover-card-actions" }, [previewBtn, pinBtn]),
-        ])
+        ]),
+      ];
+
+      if (onNowTitle) {
+        cardChildren.push(
+          el("div", {
+            class: "discover-on-now",
+            title: ch.onNowDesc || onNowTitle,
+            text: `ON NOW: ${onNowTitle}`,
+          })
+        );
+      }
+
+      cardChildren.push(
+        el("div", { class: "discover-card-actions" }, [previewBtn, pinBtn, signalBtn])
       );
+
+      grid.appendChild(el("article", { class: "discover-card" }, cardChildren));
     });
   }
 
@@ -3765,7 +4678,7 @@
 
     const sumEl = document.getElementById("iptv-masthead-summary");
     if (sumEl) {
-      sumEl.textContent = `${getAllChannels().length} Live Channels · ${VOD_CATALOG.length} On-Demand Films · DVR Ready`;
+      sumEl.textContent = `${getAllChannels().length} Live Channels · 470+ Pluto FAST Directory · On Demand & DVR`;
     }
   }
 
@@ -3808,7 +4721,11 @@
           rHls.destroy();
           rHls = null;
         }
-        if (/\.m3u8(\?|$)/i.test(msg.streamUrl) && window.Hls && window.Hls.isSupported()) {
+        const isReceiverHls =
+          /\.m3u8(\?|$)/i.test(msg.streamUrl) ||
+          msg.streamUrl.includes("/api/iptv/stream") ||
+          msg.streamUrl.includes("/api/iptv/pluto/stream");
+        if (isReceiverHls && window.Hls && window.Hls.isSupported()) {
           rHls = new window.Hls();
           rHls.loadSource(msg.streamUrl);
           rHls.attachMedia(rVideo);
@@ -3915,11 +4832,13 @@
 
     // Video Element Events
     videoEl?.addEventListener("play", () => {
+      clearTuneWatchdog();
       state.isPlaying = true;
       document.getElementById("btn-video-play")?.setAttribute("data-playing", "true");
       setStageLoading(false);
     });
     videoEl?.addEventListener("playing", () => {
+      clearTuneWatchdog();
       state.isPlaying = true;
       document.getElementById("btn-video-play")?.setAttribute("data-playing", "true");
       setStageLoading(false);
@@ -4349,7 +5268,40 @@
     if (Array.isArray(savedWatch)) state.vodWatchlist = new Set(savedWatch);
 
     state.vodProgress = readStorageJson(STORAGE_KEYS.vodProgress, {}) || {};
-    state.customChannels = readStorageJson(STORAGE_KEYS.customChannels, []) || [];
+
+    // Auto-heal any previously added custom channels (attach Pluto v4 ID if jmp2.uk / pluto.tv)
+    const rawCustom = readStorageJson(STORAGE_KEYS.customChannels, []);
+    state.customChannels = Array.isArray(rawCustom)
+      ? rawCustom
+          .filter((c) => c && typeof c.streamUrl === "string" && c.name)
+          .map((c) => {
+            const detectedPid = c.plutoId || extractPlutoIdFromUrl(c.streamUrl) || null;
+            return detectedPid ? { ...c, plutoId: detectedPid } : c;
+          })
+      : [];
+
+    // One-time v2 favorites upgrade: pin People Are Awesome, Modern Marvels, Ancient Aliens & MythBusters
+    const allIds = new Set(getAllChannels().map((c) => c.id));
+    let favsChanged = false;
+    for (const id of Array.from(state.favorites)) {
+      if (!allIds.has(id)) {
+        state.favorites.delete(id);
+        favsChanged = true;
+      }
+    }
+    if (!readStorageJson(STORAGE_KEYS.favSeedV2, false)) {
+      for (const newFav of ["people-are-awesome", "modern-marvels", "ancient-aliens", "mythbusters"]) {
+        if (allIds.has(newFav) && !state.favorites.has(newFav)) {
+          state.favorites.add(newFav);
+          favsChanged = true;
+        }
+      }
+      writeStorageJson(STORAGE_KEYS.favSeedV2, true);
+    }
+    if (favsChanged) {
+      writeStorageJson(STORAGE_KEYS.favorites, Array.from(state.favorites));
+    }
+
     state.dvrTimers = (readStorageJson(STORAGE_KEYS.dvrTimers, []) || []).filter(
       (t) => t && t.startAtMs > Date.now() - 60000
     );
@@ -4380,7 +5332,11 @@
     renderEpgMatrix();
     await loadAllDvrRecordings();
 
-    // Tune initial channel (deep link ?ch=301 or last watched or CH 101 ABC News Live)
+    // Sync real-time Pluto TV episode guide in background (and refresh every 5 minutes)
+    syncPlutoLiveGuide();
+    setInterval(syncPlutoLiveGuide, 300000);
+
+    // Tune initial channel (deep link ?ch=201 or last watched or CH 101 ABC News Live)
     const chParam = Number(urlParams.get("ch"));
     const all = getAllChannels();
     const initialChannel =

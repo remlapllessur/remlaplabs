@@ -120,7 +120,7 @@ function isBlockedHost(hostname: string): boolean {
 
 export function validateExternalStreamUrl(rawUrl: string): URL | null {
   const trimmed = rawUrl.trim();
-  if (!trimmed || trimmed.length > 1024) return null;
+  if (!trimmed || trimmed.length > 8192) return null;
   let parsed: URL;
   try {
     parsed = new URL(trimmed);

@@ -238,6 +238,9 @@ export interface IptvChannel {
   resolution: string | null;
   country: string;
   isHttps: boolean;
+  plutoId?: string | null;
+  onNowTitle?: string | null;
+  onNowDesc?: string | null;
 }
 
 export interface IptvDirectoryResponse {
@@ -247,4 +250,36 @@ export interface IptvDirectoryResponse {
   total: number;
   fetchedAt: string;
 }
+
+export interface PlutoTimelineItem {
+  title: string;
+  episodeTitle: string | null;
+  description: string;
+  startMs: number;
+  endMs: number;
+}
+
+export interface PlutoGuideChannel {
+  plutoId: string;
+  number: number;
+  name: string;
+  category: string;
+  summary: string;
+  logo: string | null;
+  timelines: PlutoTimelineItem[];
+}
+
+export interface PlutoGuideResponse {
+  channels: PlutoGuideChannel[];
+  fetchedAt: string;
+}
+
+export interface IptvVerifyResult {
+  ok: boolean;
+  isHls: boolean;
+  status: number;
+  contentType: string | null;
+  reason?: string;
+}
+
 
