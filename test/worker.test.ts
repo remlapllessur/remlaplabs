@@ -12,7 +12,7 @@ import {
   rewriteHlsManifest,
   verifyIptvStream,
 } from "../src/services/iptv";
-import { fetchLocalNews, parseRssItems } from "../src/services/news";
+import { fetchLocalNews, parseRssItems, rankAndDedupeNewsItems } from "../src/services/news";
 import {
   buildHttpsUpgradeCandidate,
   extractStreamUrlFromPlaylist,
@@ -170,6 +170,139 @@ describe("Remlap Labs Worker", () => {
     expect(cityNews.scope).toBe("city");
     expect(cityNews.locationLabel).toBe("Naperville, Illinois");
     expect(cityNews.metroLabel).toBe("Chicago Area");
+  });
+
+  it("prioritizes fresh stories newest-first, collapses near-duplicate coverage, and filters obituaries", () => {
+    const nowMs = Date.parse("2026-12-22T02:00:00.000Z");
+    const hoursAgo = (h: number) => new Date(nowMs - h * 3600 * 1000).toISOString();
+
+    const ranked = rankAndDedupeNewsItems(
+      [
+        // Stale 11-day-old story should be dropped when fresh stories exist
+        {
+          title: "Chicago Bears stadium bill passed by Illinois lawmakers",
+          source: "AP",
+          link: "https://apnews.com/old-stadium",
+          publishedAt: hoursAgo(24 * 11),
+        },
+        // Three different outlets covering the exact same Naperville shooting — should collapse to 1
+        {
+          title: "Family mourns mother and daughter killed in Naperville shooting",
+          source: "TheGrio",
+          link: "https://thegrio.com/story-1",
+          publishedAt: hoursAgo(3),
+        },
+        {
+          title: "Woman and daughter killed, son injured in Naperville shooting",
+          source: "Yahoo",
+          link: "https://yahoo.com/story-2",
+          publishedAt: hoursAgo(4),
+        },
+        {
+          title: "Family mourns as mother, daughter killed in Naperville shooting, son injured",
+          source: "ABC7",
+          link: "https://abc7chicago.com/story-3",
+          publishedAt: hoursAgo(5),
+        },
+        // Obituary should be filtered out
+        {
+          title: "John Doe Obituary (1945 - 2026) - Naperville, IL - Tribune",
+          source: "Legacy",
+          link: "https://legacy.com/obit",
+          publishedAt: hoursAgo(1),
+        },
+        // Four other distinct fresh stories
+        {
+          title: "Naperville City Council approves 2027 downtown parking deck upgrades",
+          source: "Daily Herald",
+          link: "https://dailyherald.com/parking",
+          publishedAt: hoursAgo(2),
+        },
+        {
+          title: "Metra BNSF line adds holiday express trains through DuPage County",
+          source: "WGN-TV",
+          link: "https://wgntv.com/metra",
+          publishedAt: hoursAgo(6),
+        },
+        {
+          title: "Winter storm watch issued for northern Illinois ahead of Christmas Eve",
+          source: "NBC 5 Chicago",
+          link: "https://nbcchicago.com/weather",
+          publishedAt: hoursAgo(1),
+        },
+        {
+          title: "Venture One acquires industrial logistics center in west Naperville",
+          source: "REJournals",
+          link: "https://rejournals.com/logistics",
+          publishedAt: hoursAgo(10),
+        },
+      ],
+      { limit: 5, locationLabel: "Naperville, Illinois", nowMs }
+    );
+
+    expect(ranked).toHaveLength(5);
+    // Newest first (1h, 2h, 3h, 6h, 10h)
+    expect(ranked[0].title).toContain("Winter storm watch");
+    expect(ranked[1].title).toContain("downtown parking deck");
+    expect(ranked[2].title).toContain("Family mourns mother and daughter");
+    expect(ranked[3].title).toContain("Metra BNSF");
+    expect(ranked[4].title).toContain("Venture One");
+    // Stale 11-day story, obituary, and near-duplicates excluded
+    expect(ranked.some((i) => i.title.includes("stadium bill"))).toBe(false);
+    expect(ranked.some((i) => i.title.includes("Obituary"))).toBe(false);
+    expect(ranked.filter((i) => i.title.includes("shooting"))).toHaveLength(1);
+  });
+
+  it("queries recency-filtered feeds and bypasses cache when refresh=1 is requested", async () => {
+    const requestedUrls: string[] = [];
+    let callBatch = 0;
+    const nowIso = new Date().toISOString();
+    const mockFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      requestedUrls.push(url);
+      const tag = callBatch === 0 ? "Initial" : "Refreshed";
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
+        <item><title>${tag} Local Transit Expansion Approved By Board</title><link>https://example.com/${tag}-1</link><pubDate>${nowIso}</pubDate><source>WGN</source></item>
+        <item><title>${tag} Downtown Holiday Market Sets Attendance Record</title><link>https://example.com/${tag}-2</link><pubDate>${nowIso}</pubDate><source>ABC7</source></item>
+        <item><title>${tag} Lakefront Trail Winter Maintenance Begins Today</title><link>https://example.com/${tag}-3</link><pubDate>${nowIso}</pubDate><source>CBS</source></item>
+        <item><title>${tag} School District Announces Spring Robotics Showcase</title><link>https://example.com/${tag}-4</link><pubDate>${nowIso}</pubDate><source>NBC5</source></item>
+        <item><title>${tag} Riverwalk Park Lighting Festival Opens Tonight</title><link>https://example.com/${tag}-5</link><pubDate>${nowIso}</pubDate><source>Tribune</source></item>
+      </channel></rss>`;
+      return new Response(xml, { headers: { "Content-Type": "application/xml" } });
+    };
+
+    const loc: GeoLocation = {
+      city: "Aurora",
+      region: "Illinois",
+      regionCode: "IL",
+      country: "US",
+      postalCode: "60505",
+      latitude: 41.7606,
+      longitude: -88.3201,
+      timezone: "America/Chicago",
+      source: "user-override",
+    };
+
+    const ctx1 = createExecutionContext();
+    const first = await fetchLocalNews(loc, ctx1, "city", mockFetch, false);
+    await waitOnExecutionContext(ctx1);
+    expect(first.items[0].title).toContain("Initial");
+    expect(requestedUrls.some((u) => u.includes("news.google.com/rss/headlines/section/geo/"))).toBe(true);
+    expect(requestedUrls.some((u) => u.includes("when%3A3d"))).toBe(true);
+    expect(requestedUrls.some((u) => u.includes("bing.com/news/search") && u.includes("qft="))).toBe(true);
+
+    // Without bypassCache, cached result is returned
+    callBatch = 1;
+    const ctx2 = createExecutionContext();
+    const cached = await fetchLocalNews(loc, ctx2, "city", mockFetch, false);
+    await waitOnExecutionContext(ctx2);
+    expect(cached.items[0].title).toContain("Initial");
+
+    // With bypassCache=true, fresh feed is fetched
+    const ctx3 = createExecutionContext();
+    const refreshed = await fetchLocalNews(loc, ctx3, "city", mockFetch, true);
+    await waitOnExecutionContext(ctx3);
+    expect(refreshed.items[0].title).toContain("Refreshed");
   });
 
   it("maps WMO weather codes and shapes Open-Meteo responses", async () => {

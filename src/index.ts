@@ -101,8 +101,11 @@ async function handleApiRoute(
     const scopeParam = url.searchParams.get("scope");
     const scope =
       scopeParam === "city" || scopeParam === "metro" ? scopeParam : "auto";
-    const news = await fetchLocalNews(location, ctx, scope);
-    return jsonResponse(news, 200, { "Cache-Control": "public, max-age=300" });
+    const bypassCache = url.searchParams.get("refresh") === "1";
+    const news = await fetchLocalNews(location, ctx, scope, fetch, bypassCache);
+    return jsonResponse(news, 200, {
+      "Cache-Control": bypassCache ? "no-store" : "public, max-age=180",
+    });
   }
 
   if (pathname === "/api/geocode") {
