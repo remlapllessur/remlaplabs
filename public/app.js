@@ -1120,7 +1120,7 @@
 
     const refreshNewsBtn = document.getElementById("refresh-news-btn");
     if (refreshNewsBtn) {
-      refreshNewsBtn.addEventListener("click", () => loadNews());
+      refreshNewsBtn.addEventListener("click", () => loadNews(true));
     }
   }
 
@@ -1203,15 +1203,27 @@
     }
   }
 
-  async function loadNews() {
+  async function loadNews(forceRefresh = false) {
     if (!document.getElementById("news-list")) return;
+    const refreshBtn = document.getElementById("refresh-news-btn");
+    if (forceRefresh && refreshBtn) {
+      refreshBtn.disabled = true;
+    }
     try {
       const baseQs = locationQueryString(state.activeLocation);
-      const scopeQs =
-        state.newsScope !== "auto"
-          ? `${baseQs ? "&" : "?"}scope=${encodeURIComponent(state.newsScope)}`
-          : "";
-      const res = await fetch(`/api/news${baseQs}${scopeQs}`);
+      const params = [];
+      if (state.newsScope !== "auto") {
+        params.push(`scope=${encodeURIComponent(state.newsScope)}`);
+      }
+      if (forceRefresh) {
+        params.push("refresh=1");
+      }
+      const extraQs = params.length
+        ? `${baseQs ? "&" : "?"}${params.join("&")}`
+        : "";
+      const res = await fetch(`/api/news${baseQs}${extraQs}`, {
+        cache: forceRefresh ? "no-store" : "default",
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       renderNews(data);
@@ -1223,6 +1235,10 @@
           el("div", { class: "status-note", text: "Unable to load local headlines right now." }),
         ])
       );
+    } finally {
+      if (forceRefresh && refreshBtn) {
+        refreshBtn.disabled = false;
+      }
     }
   }
 
