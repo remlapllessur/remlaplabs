@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comments &amp; Guestbook — Remlap Labs</title>
+  <meta name="description" content="Sign the Remlap Labs guestbook with text, voice notes, or video clips — use your own name or get assigned a silly name.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/comments.css">
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Utility Bar -->
+    <div class="utility-bar" role="region" aria-label="Guestbook status and controls">
+      <div class="utility-meta">
+        <span>REMLAP LABS · GUESTBOOK</span>
+        <span class="utility-sep">/</span>
+        <span>STORAGE: CLOUDFLARE D1</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-entry-count">LOADING…</span>
+      </div>
+      <div class="utility-controls">
+        <a href="/" class="chip-btn">← Front Page</a>
+        <button type="button" class="chip-btn" id="mod-trigger-btn" aria-haspopup="dialog">
+          <span class="mod-dot" id="mod-dot" aria-hidden="true"></span>
+          <span id="mod-trigger-label">Mod</span>
+        </button>
+        <button type="button" class="chip-btn" id="theme-toggle-btn" aria-label="Switch color theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <a href="/" class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 5L5 15.5L24 26L43 15.5L24 5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M5 24.5L24 35L43 24.5" stroke="#b83d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 33.5L24 44L43 33.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          </svg>
+          <h1 class="brand-title">Remlap Labs</h1>
+        </a>
+        <div class="masthead-edition">
+          <div class="edition-location-line">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <strong>Comments &amp; Guestbook</strong>
+          </div>
+          <div class="edition-source-row">Text, voice notes &amp; video clips · Silly names welcome</div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/" class="nav-link">Front Page</a></li>
+          <li><a href="/radio" class="nav-link">Radio Player</a></li>
+          <li><a href="/iptv" class="nav-link">Remlap IPTV</a></li>
+          <li><a href="/projects" class="nav-link">Projects</a></li>
+          <li><a href="/comments" class="nav-link is-active" aria-current="page">Comments</a></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="gallery">Photo Gallery <span class="nav-soon-tag">Soon</span></button></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="about">About <span class="nav-soon-tag">Soon</span></button></li>
+        </ul>
+      </nav>
+    </header>
+
+    <!-- Moderator Bar (visible only when authenticated) -->
+    <div class="mod-banner" id="mod-banner" hidden role="region" aria-label="Moderator controls">
+      <div class="mod-banner-left">
+        <span class="mod-badge">MODERATOR MODE</span>
+        <span class="mod-banner-note">You can pin, hide, restore, or permanently delete any post.</span>
+      </div>
+      <div class="mod-banner-actions">
+        <div class="mod-visibility-tabs" role="tablist" aria-label="Visibility filter">
+          <button type="button" class="mod-tab is-active" data-visibility="visible">Visible (<span id="mod-count-visible">0</span>)</button>
+          <button type="button" class="mod-tab" data-visibility="hidden">Hidden (<span id="mod-count-hidden">0</span>)</button>
+          <button type="button" class="mod-tab" data-visibility="all">All</button>
+        </div>
+        <button type="button" class="chip-btn mod-logout-btn" id="mod-logout-btn">Sign Out</button>
+      </div>
+    </div>
+
+    <main id="top" class="guestbook-main">
+      <div class="guestbook-layout">
+        <!-- Composer Column -->
+        <section class="composer-card" aria-labelledby="composer-heading">
+          <div class="composer-header">
+            <p class="section-kicker">Sign the Wall</p>
+            <h2 class="section-title" id="composer-heading">Leave a Note</h2>
+            <p class="composer-sub">
+              Drop a message, record a quick voice memo, or share a short video clip. Leave your name blank and the lab will invent a silly alias for you.
+            </p>
+          </div>
+
+          <form id="guestbook-form" class="composer-form" novalidate>
+            <!-- Honeypot field for bots -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="gb-website">Website</label>
+              <input type="text" id="gb-website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <!-- Name Row -->
+            <div class="form-field">
+              <div class="field-label-row">
+                <label for="gb-name" class="field-label">Your Name <span class="field-optional">(optional)</span></label>
+                <span class="silly-hint" id="silly-hint" hidden>🎲 Silly alias rolled</span>
+              </div>
+              <div class="name-input-group">
+                <input
+                  type="text"
+                  id="gb-name"
+                  name="authorName"
+                  maxlength="60"
+                  placeholder="Blank = random silly name…"
+                  autocomplete="nickname"
+                  class="text-input"
+                >
+                <button type="button" class="btn-secondary roll-btn" id="roll-silly-btn" title="Generate a silly name">
+                  🎲 Roll
+                </button>
+              </div>
+            </div>
+
+            <!-- Message Row -->
+            <div class="form-field">
+              <div class="field-label-row">
+                <label for="gb-body" class="field-label">Message</label>
+                <span class="char-counter" id="char-counter">0 / 2000</span>
+              </div>
+              <textarea
+                id="gb-body"
+                name="body"
+                rows="4"
+                maxlength="2000"
+                placeholder="Say hello, share a thought, or add a caption to your audio/video…"
+                class="textarea-input"
+              ></textarea>
+            </div>
+
+            <!-- Media Attachment Selector -->
+            <div class="form-field">
+              <span class="field-label">Attach Media <span class="field-optional">(optional)</span></span>
+              <div class="media-mode-tabs" role="tablist" aria-label="Media attachment mode">
+                <button type="button" class="media-tab is-active" data-mode="none" role="tab" aria-selected="true">
+                  ✍️ Text Only
+                </button>
+                <button type="button" class="media-tab" data-mode="audio" role="tab" aria-selected="false">
+                  🎙️ Audio
+                </button>
+                <button type="button" class="media-tab" data-mode="video" role="tab" aria-selected="false">
+                  🎬 Video
+                </button>
+              </div>
+
+              <!-- Audio Panel -->
+              <div class="media-panel" id="panel-audio" hidden>
+                <div class="media-actions-row">
+                  <button type="button" class="btn-record" id="record-audio-btn">
+                    <span class="rec-dot" aria-hidden="true"></span>
+                    <span id="record-audio-label">Record Audio</span>
+                  </button>
+                  <label class="btn-secondary upload-label" for="audio-file-input">
+                    Upload Audio
+                  </label>
+                  <input type="file" id="audio-file-input" accept="audio/*" hidden>
+                </div>
+                <div class="recording-status" id="audio-rec-status" hidden>
+                  <span class="rec-live-pill">● REC</span>
+                  <span class="rec-timer" id="audio-rec-timer">00:00</span>
+                  <div class="audio-meter" aria-hidden="true">
+                    <div class="audio-meter-fill" id="audio-meter-fill"></div>
+                  </div>
+                </div>
+                <p class="media-limit-note">Record from your mic or upload MP3, WAV, OGG, M4A, or WebM (max 8 MB).</p>
+              </div>
+
+              <!-- Video Panel -->
+              <div class="media-panel" id="panel-video" hidden>
+                <div class="media-actions-row">
+                  <button type="button" class="btn-record" id="record-video-btn">
+                    <span class="rec-dot" aria-hidden="true"></span>
+                    <span id="record-video-label">Record Video</span>
+                  </button>
+                  <label class="btn-secondary upload-label" for="video-file-input">
+                    Upload Video
+                  </label>
+                  <input type="file" id="video-file-input" accept="video/*" hidden>
+                </div>
+                <div class="live-camera-wrap" id="video-live-wrap" hidden>
+                  <video id="video-live-preview" class="live-camera-video" autoplay muted playsinline></video>
+                  <div class="recording-status is-overlay">
+                    <span class="rec-live-pill">● REC</span>
+                    <span class="rec-timer" id="video-rec-timer">00:00</span>
+                  </div>
+                </div>
+                <p class="media-limit-note">Record from your camera or upload MP4, WebM, or MOV (max 15 MB).</p>
+              </div>
+
+              <!-- Staged Media Preview -->
+              <div class="staged-media" id="staged-media" hidden>
+                <div class="staged-media-header">
+                  <span class="staged-media-meta" id="staged-media-meta">Attached clip</span>
+                  <button type="button" class="inline-remove-btn" id="clear-media-btn">Remove ✕</button>
+                </div>
+                <audio id="staged-audio-preview" controls hidden></audio>
+                <video id="staged-video-preview" controls playsinline hidden></video>
+              </div>
+            </div>
+
+            <!-- Feedback Banner -->
+            <div class="form-feedback" id="form-feedback" role="status" aria-live="polite" hidden></div>
+
+            <button type="submit" class="btn-primary submit-btn" id="submit-btn">
+              Post to Guestbook
+            </button>
+          </form>
+        </section>
+
+        <!-- Feed Column -->
+        <section class="feed-column" aria-labelledby="feed-heading">
+          <div class="feed-header">
+            <div>
+              <p class="section-kicker">Community Wall</p>
+              <h2 class="section-title" id="feed-heading">Recent Entries</h2>
+            </div>
+            <div class="feed-filters" role="group" aria-label="Filter entries by type">
+              <button type="button" class="filter-chip is-active" data-media-filter="all">All</button>
+              <button type="button" class="filter-chip" data-media-filter="text">Text</button>
+              <button type="button" class="filter-chip" data-media-filter="audio">Audio</button>
+              <button type="button" class="filter-chip" data-media-filter="video">Video</button>
+            </div>
+          </div>
+
+          <div id="entries-list" class="entries-list" aria-live="polite">
+            <div class="feed-empty" id="feed-loading">Loading guestbook entries…</div>
+          </div>
+
+          <div class="feed-footer" id="feed-footer" hidden>
+            <button type="button" class="btn-secondary load-more-btn" id="load-more-btn">
+              Load Older Entries
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span class="footer-brand">Remlap Labs · remlaplabs.com</span>
+        <span>Guestbook powered by Cloudflare Workers &amp; D1</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Front Page</a>
+        <a href="/radio">Radio Player</a>
+        <a href="/iptv">Remlap IPTV</a>
+        <a href="/projects">Projects</a>
+        <a href="mailto:hello@remlaplabs.com">hello@remlaplabs.com</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Moderator Sign-In Modal -->
+  <div class="modal-backdrop" id="mod-modal" role="dialog" aria-modal="true" aria-labelledby="mod-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="mod-modal-title">Moderator Sign-In</h2>
+        <button type="button" class="modal-close" id="close-mod-modal" aria-label="Close moderator modal">✕</button>
+      </div>
+      <p class="modal-help" id="mod-modal-help">
+        Enter your moderator passphrase to pin, hide, or permanently remove guestbook entries.
+      </p>
+      <div class="mod-unconfigured-note" id="mod-unconfigured-note" hidden>
+        <strong>Setup required:</strong> Set the <code>MODERATOR_SECRET</code> secret on your Cloudflare Worker
+        (via <code>npx wrangler secret put MODERATOR_SECRET</code> or Cloudflare Dashboard → Workers &amp; Pages → <code>remlaplabs</code> → Settings → Variables and Secrets).
+      </div>
+      <form id="mod-login-form" class="mod-login-form">
+        <label for="mod-passphrase" class="field-label">Moderator Passphrase</label>
+        <input
+          type="password"
+          id="mod-passphrase"
+          class="text-input"
+          autocomplete="current-password"
+          placeholder="Enter moderator passphrase…"
+          required
+        >
+        <div class="form-feedback" id="mod-feedback" role="alert" hidden></div>
+        <div class="mod-form-actions">
+          <button type="submit" class="btn-primary" id="mod-submit-btn">Unlock Moderator Tools</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Roadmap Modal (Future Sections) -->
+  <div class="modal-backdrop" id="roadmap-modal" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="roadmap-modal-title">Upcoming Lab Sections</h2>
+        <button type="button" class="modal-close" id="close-roadmap-modal" aria-label="Close roadmap modal">✕</button>
+      </div>
+      <p class="modal-help">
+        Additional Remlap Labs pages currently planned in the workshop:
+      </p>
+      <div class="roadmap-list">
+        <div class="roadmap-item" data-roadmap-item="gallery">
+          <h4>Photo Gallery</h4>
+          <p>Curated photography archive with EXIF metadata, edge-optimized image delivery, and lightbox viewing.</p>
+        </div>
+        <div class="roadmap-item" data-roadmap-item="about">
+          <h4>About</h4>
+          <p>The story behind Remlap Labs, technical stack notes, colophon, and contact channels.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/comments.js" defer></script>
+</body>
+</html>

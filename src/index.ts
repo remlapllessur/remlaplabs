@@ -1,5 +1,19 @@
 import { reverseGeocode, searchCities } from "./services/geocode";
 import {
+  clearModeratorSessionCookie,
+  createGuestbookEntry,
+  createModeratorSessionCookie,
+  deleteGuestbookEntry,
+  generateSillyName,
+  type GuestbookEnv,
+  isModeratorConfigured,
+  listGuestbookEntries,
+  moderateGuestbookEntry,
+  serveGuestbookMedia,
+  verifyModeratorPassphrase,
+  verifyModeratorRequest,
+} from "./services/guestbook";
+import {
   fetchCustomM3uPlaylist,
   fetchIptvDirectory,
   fetchPlutoLiveGuide,
@@ -25,7 +39,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
+  "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(self)",
 };
 
 function jsonResponse(
@@ -43,12 +57,186 @@ function jsonResponse(
   });
 }
 
+async function handleCommentsRoute(
+  request: Request,
+  url: URL,
+  env: GuestbookEnv
+): Promise<Response> {
+  const pathname = url.pathname;
+  const db = env.GUESTBOOK_DB;
+
+  if (pathname === "/api/comments/silly-name") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
+    }
+    return jsonResponse({ name: generateSillyName() }, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (pathname === "/api/comments/mod/status") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
+    }
+    const configured = isModeratorConfigured(env);
+    const isModerator = configured ? await verifyModeratorRequest(request, env) : false;
+    return jsonResponse({ configured, isModerator }, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (pathname === "/api/comments/mod/login") {
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "POST" });
+    }
+    if (!isModeratorConfigured(env)) {
+      return jsonResponse(
+        {
+          error:
+            "Moderator passphrase is not configured yet. Add MODERATOR_SECRET in Cloudflare Workers secrets.",
+          configured: false,
+        },
+        503,
+        { "Cache-Control": "no-store" }
+      );
+    }
+    let payload: { passphrase?: unknown };
+    try {
+      payload = (await request.json()) as { passphrase?: unknown };
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400, { "Cache-Control": "no-store" });
+    }
+    const passphrase = typeof payload.passphrase === "string" ? payload.passphrase : "";
+    const valid = await verifyModeratorPassphrase(passphrase, env);
+    if (!valid) {
+      return jsonResponse({ error: "Incorrect moderator passphrase" }, 401, {
+        "Cache-Control": "no-store",
+      });
+    }
+    const setCookie = await createModeratorSessionCookie(url, env);
+    return jsonResponse(
+      { ok: true, isModerator: true },
+      200,
+      {
+        "Cache-Control": "no-store",
+        "Set-Cookie": setCookie,
+      }
+    );
+  }
+
+  if (pathname === "/api/comments/mod/logout") {
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "POST" });
+    }
+    return jsonResponse(
+      { ok: true, isModerator: false },
+      200,
+      {
+        "Cache-Control": "no-store",
+        "Set-Cookie": clearModeratorSessionCookie(url),
+      }
+    );
+  }
+
+  const mediaMatch = pathname.match(/^\/api\/comments\/media\/([0-9a-f-]{36})$/i);
+  if (mediaMatch) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
+    }
+    const isModerator = await verifyModeratorRequest(request, env);
+    return serveGuestbookMedia(request, db, mediaMatch[1], isModerator, SECURITY_HEADERS);
+  }
+
+  if (pathname === "/api/comments") {
+    if (request.method === "GET" || request.method === "HEAD") {
+      const configured = isModeratorConfigured(env);
+      const isModerator = configured ? await verifyModeratorRequest(request, env) : false;
+      const rawLimit = url.searchParams.get("limit");
+      const rawOffset = url.searchParams.get("offset");
+      const parsedLimit = rawLimit !== null && rawLimit.trim() !== "" ? Number(rawLimit) : NaN;
+      const parsedOffset = rawOffset !== null && rawOffset.trim() !== "" ? Number(rawOffset) : NaN;
+      const mediaParam = url.searchParams.get("media");
+      const mediaFilter =
+        mediaParam === "text" || mediaParam === "audio" || mediaParam === "video"
+          ? mediaParam
+          : "all";
+      const filterParam = url.searchParams.get("filter");
+      const visibilityFilter =
+        filterParam === "hidden" || filterParam === "all" ? filterParam : "visible";
+
+      const result = await listGuestbookEntries(db, {
+        limit: Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 25,
+        offset: Number.isFinite(parsedOffset) && parsedOffset >= 0 ? parsedOffset : 0,
+        mediaFilter,
+        visibilityFilter,
+        isModerator,
+        moderatorConfigured: configured,
+      });
+      return jsonResponse(result, 200, { "Cache-Control": "no-store" });
+    }
+
+    if (request.method === "POST") {
+      const created = await createGuestbookEntry(request, db);
+      if (!created.ok) {
+        return jsonResponse({ error: created.error }, created.status, {
+          "Cache-Control": "no-store",
+        });
+      }
+      return jsonResponse({ entry: created.entry }, 201, { "Cache-Control": "no-store" });
+    }
+
+    return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD, POST" });
+  }
+
+  const entryMatch = pathname.match(/^\/api\/comments\/([0-9a-f-]{36})$/i);
+  if (entryMatch) {
+    const entryId = entryMatch[1];
+    if (request.method !== "PATCH" && request.method !== "DELETE") {
+      return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "PATCH, DELETE" });
+    }
+
+    const isModerator = await verifyModeratorRequest(request, env);
+    if (!isModerator) {
+      return jsonResponse({ error: "Moderator authentication required" }, 401, {
+        "Cache-Control": "no-store",
+      });
+    }
+
+    if (request.method === "DELETE") {
+      const deleted = await deleteGuestbookEntry(db, entryId);
+      if (!deleted) {
+        return jsonResponse({ error: "Comment not found" }, 404, { "Cache-Control": "no-store" });
+      }
+      return jsonResponse({ ok: true, deletedId: entryId }, 200, { "Cache-Control": "no-store" });
+    }
+
+    let payload: { isHidden?: unknown; isPinned?: unknown };
+    try {
+      payload = (await request.json()) as { isHidden?: unknown; isPinned?: unknown };
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400, { "Cache-Control": "no-store" });
+    }
+
+    const updated = await moderateGuestbookEntry(db, entryId, {
+      isHidden: typeof payload.isHidden === "boolean" ? payload.isHidden : undefined,
+      isPinned: typeof payload.isPinned === "boolean" ? payload.isPinned : undefined,
+    });
+    if (!updated) {
+      return jsonResponse({ error: "Comment not found" }, 404, { "Cache-Control": "no-store" });
+    }
+    return jsonResponse({ entry: updated }, 200, { "Cache-Control": "no-store" });
+  }
+
+  return jsonResponse({ error: "Not found", path: pathname }, 404);
+}
+
 async function handleApiRoute(
   request: Request,
   url: URL,
+  env: GuestbookEnv,
   ctx: ExecutionContext
 ): Promise<Response> {
   const pathname = url.pathname;
+
+  if (pathname === "/api/comments" || pathname.startsWith("/api/comments/")) {
+    return handleCommentsRoute(request, url, env);
+  }
 
   if (
     (pathname === "/api/iptv/stream" || pathname.startsWith("/api/iptv/pluto/stream")) &&
@@ -315,7 +503,7 @@ export default {
 
     try {
       if (url.pathname.startsWith("/api/")) {
-        const response = await handleApiRoute(request, url, ctx);
+        const response = await handleApiRoute(request, url, env, ctx);
         console.log(
           JSON.stringify({
             message: "api_request",
