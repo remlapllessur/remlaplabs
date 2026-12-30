@@ -282,4 +282,44 @@ export interface IptvVerifyResult {
   reason?: string;
 }
 
+export type GalleryOrientation = "landscape" | "portrait" | "square";
+
+export interface GalleryPhoto {
+  id: string;
+  baseUrl: string;
+  thumbUrl: string;
+  mediumUrl: string;
+  fullUrl: string;
+  downloadUrl: string;
+  width: number;
+  height: number;
+  aspectRatio: number;
+  orientation: GalleryOrientation;
+  takenAt: string | null;
+  year: number | null;
+}
+
+export interface GalleryAlbumData {
+  albumId: string | null;
+  title: string;
+  sourceUrl: string;
+  resolvedUrl: string;
+  coverUrl: string | null;
+  dateRange: {
+    start: string | null;
+    end: string | null;
+  };
+  counts: {
+    total: number;
+    landscape: number;
+    portrait: number;
+    square: number;
+  };
+  years: number[];
+  photos: GalleryPhoto[];
+  fetchedAt: string;
+  cached: boolean;
+}
+
+
 

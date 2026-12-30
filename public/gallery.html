@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo Gallery — Remlap Labs</title>
+  <meta name="description" content="An interactive photography exhibition synced live from Google Photos — explore via Editorial Spreads, Darkroom Light Table, 35mm Cinema Reel, or Ambient Drift.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/gallery.css">
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Utility Bar -->
+    <div class="utility-bar" role="region" aria-label="Gallery status and controls">
+      <div class="utility-meta">
+        <span>REMLAP LABS · EXHIBITION</span>
+        <span class="utility-sep">/</span>
+        <span>LIVE GOOGLE PHOTOS SYNC</span>
+        <span class="utility-sep">/</span>
+        <span id="utility-photo-count">LOADING…</span>
+      </div>
+      <div class="utility-controls">
+        <a href="/" class="chip-btn">← Front Page</a>
+        <button type="button" class="chip-btn" id="gallery-refresh-btn" title="Re-sync album from Google Photos">↻ Sync</button>
+        <button type="button" class="chip-btn" id="theme-toggle-btn" aria-label="Switch color theme">Dark</button>
+      </div>
+    </div>
+
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <a href="/" class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 5L5 15.5L24 26L43 15.5L24 5Z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M5 24.5L24 35L43 24.5" stroke="#b83d1b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 33.5L24 44L43 33.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          </svg>
+          <h1 class="brand-title">Remlap Labs</h1>
+        </a>
+        <div class="masthead-edition">
+          <div class="edition-location-line">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <strong id="masthead-album-title">Photo Gallery</strong>
+          </div>
+          <div class="edition-source-row" id="masthead-album-span">Curated exhibition · Synced live</div>
+        </div>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/" class="nav-link">Front Page</a></li>
+          <li><a href="/radio" class="nav-link">Radio Player</a></li>
+          <li><a href="/iptv" class="nav-link">Remlap IPTV</a></li>
+          <li><a href="/projects" class="nav-link">Projects</a></li>
+          <li><a href="/comments" class="nav-link">Comments</a></li>
+          <li><a href="/gallery" class="nav-link is-active" aria-current="page">Photo Gallery</a></li>
+          <li><button type="button" class="nav-link roadmap-trigger" data-roadmap="about">About <span class="nav-soon-tag">Soon</span></button></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="top" class="gallery-main">
+      <!-- Atmospheric Opening Hero Stage -->
+      <section class="exhibition-hero" id="exhibition-hero" aria-label="Featured photograph">
+        <div class="hero-backdrop" id="hero-backdrop" aria-hidden="true"></div>
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="hero-stage-inner">
+          <div class="hero-copy">
+            <div class="hero-eyebrow">
+              <span class="hero-plate-badge" id="hero-plate-badge">PLATE 01</span>
+              <span class="hero-date-label" id="hero-date-label">Curating…</span>
+            </div>
+            <h2 class="hero-title" id="gallery-heading">Photo Gallery</h2>
+            <p class="hero-subtitle" id="hero-subtitle">
+              A decade of landscapes, trails, wildlife, and golden-hour horizons—captured between 2017 and 2026.
+            </p>
+            <div class="hero-cta-row">
+              <button type="button" class="hero-btn hero-btn--primary" id="hero-inspect-btn">
+                Inspect This Plate
+              </button>
+              <button type="button" class="hero-btn hero-btn--ghost" id="start-drift-btn">
+                ✦ Ambient Drift
+              </button>
+              <button type="button" class="hero-btn hero-btn--ghost" id="hero-surprise-btn" title="Draw another featured plate">
+                ↻ Next Featured
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="hero-frame" id="hero-frame-btn" aria-label="Open featured photograph in full-screen viewer">
+            <img id="hero-image" class="hero-image" src="" alt="Featured exhibition photograph" referrerpolicy="no-referrer">
+            <span class="hero-frame-tag" id="hero-dims-tag">HIGH-RES PLATE</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Exhibition Mode Bar (Clean, minimal switcher + collapsible filter drawer) -->
+      <section class="exhibition-bar" aria-label="Exhibition viewing modes">
+        <div class="mode-switcher" role="tablist" aria-label="Viewing style">
+          <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="editorial">
+            <span class="mode-icon" aria-hidden="true">▤</span>
+            <span>Editorial Spreads</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="lighttable">
+            <span class="mode-icon" aria-hidden="true">❖</span>
+            <span>Light Table</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="reel">
+            <span class="mode-icon" aria-hidden="true">🎞</span>
+            <span>35mm Reel</span>
+          </button>
+        </div>
+
+        <div class="exhibition-bar-right">
+          <span class="exhibition-count" id="gallery-showing-label">Loading archive…</span>
+          <button type="button" class="bar-btn" id="random-dive-btn" title="Open a random photograph">🎲 Surprise Me</button>
+          <button type="button" class="bar-btn" id="toggle-filters-btn" aria-expanded="false" aria-controls="filter-drawer">
+            Filter &amp; Sort <span class="filter-dot" id="filter-active-dot" hidden></span>
+          </button>
+          <a href="https://photos.app.goo.gl/qpfK1ZZNxJ2mafKB8" target="_blank" rel="noopener noreferrer" class="bar-btn" id="open-album-link">Album ↗</a>
+        </div>
+      </section>
+
+      <!-- Collapsible Filter & Sort Drawer -->
+      <div class="filter-drawer" id="filter-drawer" hidden>
+        <div class="drawer-inner">
+          <div class="drawer-group">
+            <span class="filter-label">Frame</span>
+            <div class="pill-row" id="orientation-pills">
+              <button type="button" class="filter-pill is-active" data-orientation="all">All <span class="pill-count" id="count-all">0</span></button>
+              <button type="button" class="filter-pill" data-orientation="landscape">Landscape <span class="pill-count" id="count-landscape">0</span></button>
+              <button type="button" class="filter-pill" data-orientation="portrait">Portrait <span class="pill-count" id="count-portrait">0</span></button>
+              <button type="button" class="filter-pill" data-orientation="square">Square <span class="pill-count" id="count-square">0</span></button>
+            </div>
+          </div>
+
+          <div class="drawer-group">
+            <span class="filter-label">Order</span>
+            <div class="pill-row sort-group">
+              <button type="button" class="filter-pill is-active" data-sort="newest">Newest</button>
+              <button type="button" class="filter-pill" data-sort="oldest">Oldest</button>
+              <button type="button" class="filter-pill" id="shuffle-btn">Shuffle</button>
+            </div>
+          </div>
+
+          <div class="drawer-group drawer-group--years" id="year-filter-row" hidden>
+            <span class="filter-label">Chapter</span>
+            <div class="pill-row" id="year-pills"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <div class="gallery-status-banner" id="gallery-error" hidden role="alert">
+        <div>
+          <strong>Unable to load album right now.</strong>
+          <p id="gallery-error-msg">The Google Photos feed did not respond in time.</p>
+        </div>
+        <button type="button" class="chip-btn" id="gallery-retry-btn">Try Again</button>
+      </div>
+
+      <!-- Loading Skeleton -->
+      <div class="gallery-skeleton" id="gallery-skeleton" aria-hidden="true">
+        <div class="skeleton-spread">
+          <div class="skeleton-tile skeleton-tile--hero"></div>
+          <div class="skeleton-pair">
+            <div class="skeleton-tile skeleton-tile--wide"></div>
+            <div class="skeleton-tile skeleton-tile--wide"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty Filter State -->
+      <div class="gallery-empty" id="gallery-empty" hidden>
+        <p>No plates match the current filters.</p>
+        <button type="button" class="chip-btn" id="reset-filters-btn">Reset Filters</button>
+      </div>
+
+      <!-- Dynamic Exhibition Stage (Editorial Spreads / Light Table / 35mm Reel) -->
+      <section class="exhibition-stage" id="exhibition-stage" aria-live="polite"></section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span class="footer-brand">Remlap Labs · remlaplabs.com</span>
+        <span>Live-synced Google Photos exhibition cached at the Cloudflare edge</span>
+      </div>
+      <div class="footer-links">
+        <a href="/">Front Page</a>
+        <a href="/radio">Radio Player</a>
+        <a href="/iptv">Remlap IPTV</a>
+        <a href="/projects">Projects</a>
+        <a href="/comments">Comments</a>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Full-Screen Ambient Lightbox & Drift Viewer -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <div class="lightbox-ambient-bg" id="lb-ambient-bg" aria-hidden="true"></div>
+
+    <div class="lightbox-topbar">
+      <div class="lightbox-meta">
+        <span class="lightbox-counter" id="lb-counter">PLATE 01 / 68</span>
+        <span class="lightbox-sep">·</span>
+        <span class="lightbox-date" id="lb-date">—</span>
+        <span class="lightbox-sep">·</span>
+        <span class="lightbox-dims" id="lb-dims">—</span>
+      </div>
+      <div class="lightbox-controls">
+        <button type="button" class="lb-btn" id="lb-zoom-btn" aria-label="Toggle 2x detail zoom">⊕ 2× Loupe</button>
+        <button type="button" class="lb-btn" id="lb-slideshow-btn" aria-label="Toggle ambient drift">✦ Drift</button>
+        <a href="#" class="lb-btn" id="lb-download-btn" target="_blank" rel="noopener noreferrer" download>↓ Full-Res</a>
+        <button type="button" class="lb-btn lb-btn--close" id="lb-close-btn" aria-label="Close photo viewer">✕</button>
+      </div>
+    </div>
+
+    <div class="lightbox-progress" id="lb-progress" aria-hidden="true">
+      <div class="lightbox-progress-bar" id="lb-progress-bar"></div>
+    </div>
+
+    <div class="lightbox-stage" id="lb-stage">
+      <button type="button" class="lb-nav lb-nav--prev" id="lb-prev-btn" aria-label="Previous photo">‹</button>
+      <figure class="lb-figure" id="lb-figure">
+        <div class="lb-spinner" id="lb-spinner" aria-hidden="true"></div>
+        <img id="lb-image" class="lb-image" src="" alt="Gallery photograph" referrerpolicy="no-referrer">
+      </figure>
+      <button type="button" class="lb-nav lb-nav--next" id="lb-next-btn" aria-label="Next photo">›</button>
+    </div>
+
+    <div class="lightbox-filmstrip-wrap">
+      <div class="lightbox-filmstrip" id="lb-filmstrip" role="listbox" aria-label="Photo thumbnails"></div>
+    </div>
+  </div>
+
+  <!-- Roadmap Modal (Upcoming Sections) -->
+  <div class="modal-backdrop" id="roadmap-modal" role="dialog" aria-modal="true" aria-labelledby="roadmap-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="roadmap-modal-title">Upcoming Lab Sections</h2>
+        <button type="button" class="modal-close" id="close-roadmap-modal" aria-label="Close roadmap modal">✕</button>
+      </div>
+      <p class="modal-help">
+        Additional Remlap Labs pages currently planned in the workshop:
+      </p>
+      <div class="roadmap-list">
+        <div class="roadmap-item" data-roadmap-item="about">
+          <h4>About</h4>
+          <p>The story behind Remlap Labs, technical stack notes, colophon, and contact channels.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/gallery.js" defer></script>
+</body>
+</html>

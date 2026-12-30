@@ -1,4 +1,5 @@
 import { reverseGeocode, searchCities } from "./services/geocode";
+import { DEFAULT_GALLERY_ALBUM_URL, fetchGalleryAlbum } from "./services/gallery";
 import {
   clearModeratorSessionCookie,
   createGuestbookEntry,
@@ -229,7 +230,7 @@ async function handleCommentsRoute(
 async function handleApiRoute(
   request: Request,
   url: URL,
-  env: GuestbookEnv,
+  env: GuestbookEnv & { GALLERY_ALBUM_URL?: string },
   ctx: ExecutionContext
 ): Promise<Response> {
   const pathname = url.pathname;
@@ -265,6 +266,15 @@ async function handleApiRoute(
       200,
       { "Cache-Control": "no-store" }
     );
+  }
+
+  if (pathname === "/api/gallery") {
+    const bypassCache = url.searchParams.get("refresh") === "1";
+    const albumUrl = env.GALLERY_ALBUM_URL || DEFAULT_GALLERY_ALBUM_URL;
+    const gallery = await fetchGalleryAlbum(albumUrl, ctx, fetch, bypassCache);
+    return jsonResponse(gallery, 200, {
+      "Cache-Control": bypassCache ? "no-store" : "public, max-age=600",
+    });
   }
 
   if (pathname === "/api/telemetry") {
